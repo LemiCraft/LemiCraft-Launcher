@@ -199,6 +199,7 @@ pub fn run() {
       profile::get_profile,
       profile::get_cached_profile,
       notify::show_news_toast,
+      notify::show_launcher_notification,
       notify::get_autostart,
       notify::set_autostart,
       profile::get_player_profile,

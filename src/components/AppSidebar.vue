@@ -17,6 +17,8 @@ import profileWikiIcon from '../assets/profile-wiki.svg?raw';
 import profileFolderIcon from '../assets/profile-folder.svg?raw';
 import profileLogsIcon from '../assets/profile-logs.svg?raw';
 import elyByFavicon from '../assets/elyby-favicon.ico';
+import settingsIconSvg from '../assets/settings-svgrepo-com.svg?raw';
+import skinsIconSvg from '../assets/cloth-clothes-clothing-neck-shirt-svgrepo-com.svg?raw';
 
 function tintIcon(svg) {
   return svg
@@ -26,6 +28,18 @@ function tintIcon(svg) {
     .replace(/<style[^>]*>([^]*?)<\/style>/gi, (_, rules) => `<style>${rules.replace(/#[\da-f]{3,8}/gi, 'currentColor')}</style>`)
     .replace(/(fill|stroke)="(?:#[\da-f]{3,8}|black|white)"/gi, '$1="currentColor"')
     .replace(/(<rect[^>]*?)fill="currentColor"/gi, '$1fill="none"');
+}
+
+function navIcon(svg) {
+  return svg
+    .replace(/<\?xml[^>]*\?>/gi, '')
+    .replace(/<!--[^]*?-->/g, '')
+    .replace(/<sodipodi:namedview\b[^>]*>[\s\S]*?<\/sodipodi:namedview>/gi, '')
+    .replace(/<defs\b[^>]*\/>|<defs\b[^>]*>[\s\S]*?<\/defs>/gi, '')
+    .replace(/\s+(?:inkscape|sodipodi):[\w-]+="[^"]*"/gi, '')
+    .replace(/style="([^"]*)"/gi, (_, style) => /(?:^|;)\s*fill:\s*#[\da-f]{3,8}/i.test(style) ? 'fill="currentColor"' : '')
+    .replace(/fill="(?:#[\da-f]{3,8}|black|white)"/gi, 'fill="currentColor"')
+    .replace(/<svg\b([^>]*)>/i, (_, attrs) => `<svg${attrs} fill="currentColor">`);
 }
 
 function openUpdateModal() {
@@ -187,11 +201,10 @@ onMounted(() => {
 
 const items = [
   { id: 'home', label: 'Главная', icon: 'M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z' },
-  { id: 'skins', label: 'Скины', icon: 'M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4Z' },
+  { id: 'skins', label: 'Скины', icon: skinsIconSvg },
   { id: 'mods', label: 'Моды', icon: 'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z' },
-  { id: 'settings', label: 'Настройки', icon: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-3.5c0-.6-.05-1.15-.15-1.7l1.85-1.45-1.85-3.2-2.2.9c-.9-.7-1.9-1.25-3-1.6L13.6 2h-3.2l-.45 2.35c-1.1.35-2.1.9-3 1.6l-2.2-.9-1.85 3.2L4.75 10.3c-.1.55-.15 1.1-.15 1.7s.05 1.15.15 1.7L2.9 15.15l1.85 3.2 2.2-.9c.9.7 1.9 1.25 3 1.6L10.4 22h3.2l.45-2.35c1.1-.35 2.1-.9 3-1.6l2.2.9 1.85-3.2-1.85-1.45c.1-.55.15-1.1.15-1.7Z' },
+  { id: 'settings', label: 'Настройки', icon: settingsIconSvg },
 ];
-
 async function openExternal(target) {
   if (!window.__TAURI_INTERNALS__) return;
   const { invoke } = await import('@tauri-apps/api/core');
@@ -241,7 +254,8 @@ const quickLinks = [
         :class="{ active: active === item.id }"
         @click="emit('navigate', item.id)"
       >
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path :d="item.icon" /></svg>
+        <span v-if="item.icon.includes('<svg')" class="nav-item-icon" aria-hidden="true" v-html="navIcon(item.icon)"></span>
+        <svg v-else viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path :d="item.icon" /></svg>
         <span>{{ item.label }}</span>
       </button>
     </nav>
@@ -356,6 +370,7 @@ const quickLinks = [
             </button>
             <div class="login-choice-links">
               <button @click="openExternal('https://account.ely.by/register')">Нет аккаунта Ely.by?</button>
+              <button @click="openExternal('https://lemicraft.ru/how-to-play')">Купить проходку</button>
               <button @click="openExternal('https://www.minecraft.net/store/minecraft-java-bedrock-edition-pc')">Купить Minecraft</button>
             </div>
           </section>
@@ -512,7 +527,25 @@ const quickLinks = [
   transition: transform var(--d-base) var(--ease-out);
   flex-shrink: 0;
 }
+.nav-item-icon {
+  display: grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  place-items: center;
+  transition: transform var(--d-base) var(--ease-out);
+}
+.nav-item-icon :deep(svg) {
+  display: block;
+  width: 19px;
+  height: 19px;
+  overflow: visible;
+  fill: currentColor;
+}
 .nav-item:active svg {
+  transform: scale(0.85);
+}
+.nav-item:active .nav-item-icon {
   transform: scale(0.85);
 }
 

@@ -5,6 +5,7 @@ import { pushNotification } from '../store/notifications.js';
 // Module-level so the sidebar and the full-screen login overlay see the same login
 const loggingInProvider = ref(null);
 const authError = ref('');
+export const postLoginWelcome = ref(false);
 
 const LOGIN_ERROR_MS = 6000;
 const REFRESH_WAIT_MS = 3000;
@@ -17,6 +18,7 @@ async function ensureListeners() {
   const { listen } = await import('@tauri-apps/api/event');
 
   await listen('auth-success', async (event) => {
+    postLoginWelcome.value = true;
     // From the event, not get_current_account: that re-validates the token and a hiccup would wipe the fresh login.
     // The overlay waits for it (capped, the skin download can be slow) so "Гость" never flashes after it closes
     try {
@@ -24,7 +26,6 @@ async function ensureListeners() {
     } finally {
       loggingInProvider.value = null;
     }
-    pushNotification(`Вход выполнен — ${event.payload.username}`);
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
     const win = getCurrentWindow();
     await win.unminimize().catch(() => {});
@@ -50,6 +51,7 @@ function reportError(message) {
 
 async function login(command, provider) {
   authError.value = '';
+  postLoginWelcome.value = false;
   loggingInProvider.value = provider;
 
   if (!window.__TAURI_INTERNALS__) {
@@ -81,6 +83,7 @@ async function cancelLogin() {
 
 async function logout() {
   if (!window.__TAURI_INTERNALS__) return;
+  postLoginWelcome.value = false;
   const { invoke } = await import('@tauri-apps/api/core');
   await invoke('logout');
   await refreshAccount();
@@ -88,5 +91,5 @@ async function logout() {
 
 export function useLogin() {
   ensureListeners();
-  return { loggingInProvider, authError, loginMicrosoft, loginElyBy, cancelLogin, logout };
+  return { loggingInProvider, authError, postLoginWelcome, loginMicrosoft, loginElyBy, cancelLogin, logout };
 }
