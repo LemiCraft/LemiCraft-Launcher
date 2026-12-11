@@ -23,8 +23,10 @@ import { modsState, startModsProgressListener, startDeepLinkListener } from './s
 import { startViolationsWatcher } from './store/violations.js';
 import { startNotifyWatcher } from './store/notifyWatch.js';
 import TourOverlay from './components/TourOverlay.vue';
-import { startTourOnFirstRun } from './store/tour.js';
+import { startTourAfterWelcome, startTourOnFirstRun } from './store/tour.js';
+import WelcomeFlow from './components/WelcomeFlow.vue';
 import { newsState } from './store/news.js';
+import { postLoginWelcome } from './composables/useLogin.js';
 
 const isLogsWindow = ref(false);
 const windowResolved = ref(!window.__TAURI_INTERNALS__);
@@ -93,17 +95,37 @@ onMounted(async () => {
     startDeepLinkListener();
     startViolationsWatcher();
     startNotifyWatcher();
-    // the walk through the launcher begins by itself on the very first start, when the account has been looked at
     let tourScheduled = false;
+    let welcomeShownThisRun = false;
+    const scheduleTour = () => {
+      if (tourScheduled) return;
+      tourScheduled = true;
+      setTimeout(welcomeShownThisRun ? startTourAfterWelcome : startTourOnFirstRun, 1200);
+    };
     watch(
       () => accountStore.checking,
       (checking) => {
-        if (checking || tourScheduled) return;
-        tourScheduled = true;
-        setTimeout(startTourOnFirstRun, 1200);
+        if (checking) return;
+        if (!accountStore.loggedIn) {
+          welcomeShownThisRun = true;
+          return;
+        }
+        if (postLoginWelcome.value) return;
+        scheduleTour();
       },
       { immediate: true },
     );
+    watch(() => accountStore.loggedIn, (loggedIn) => {
+      if (!loggedIn) {
+        if (!accountStore.checking) welcomeShownThisRun = true;
+        return;
+      }
+      if (postLoginWelcome.value) return;
+      scheduleTour();
+    });
+    watch(postLoginWelcome, (showing, wasShowing) => {
+      if (wasShowing && !showing && accountStore.loggedIn) scheduleTour();
+    });
     // a click on the notification of a post: the news page, with the post open
     import('@tauri-apps/api/event').then(({ listen }) =>
       listen('open-news', (event) => {
@@ -126,36 +148,43 @@ onMounted(async () => {
     </div>
 
     <div v-else class="shell" :class="{ maximized: isMaximized, closing: isClosing }">
-      <AppSidebar
-        :active="active"
-        :maximized="isMaximized"
-        @navigate="active = $event"
-        @window-close="windowControls?.close()"
-        @window-minimize="windowControls?.minimize()"
-        @window-maximize="windowControls?.toggleMaximize()"
+      <WelcomeFlow
+        v-if="accountStore.checking || !accountStore.loggedIn || postLoginWelcome"
+        @update:maximized="isMaximized = $event"
+        @closing="isClosing = true"
       />
-      <div class="content-col">
-        <WindowControls ref="windowControls" guard-mods @update:maximized="isMaximized = $event" @closing="isClosing = true" />
-        <main class="content">
-          <Transition name="view">
-            <HomeView v-if="active === 'home'" key="home" @navigate="active = $event" />
-            <SkinsView v-else-if="active === 'skins'" key="skins" />
-            <ModsView v-else-if="active === 'mods'" key="mods" />
-            <RulesView v-else-if="active === 'rules'" key="rules" />
-            <SettingsView v-else-if="active === 'settings'" key="settings" />
-            <ProfileView v-else-if="active === 'profile'" :key="`profile:${profileView.nick}`" :nick="profileView.nick" />
-          </Transition>
-        </main>
-      </div>
-      <ProgressToast />
-      <NotificationStack />
-      <UpdateModal />
-      <ConfirmDialog />
-      <LoginOverlay />
-      <TourOverlay @navigate="active = $event" />
-      <Transition name="dim">
-        <div v-if="skinsState.elybyLoginPending" class="login-dim"></div>
-      </Transition>
+      <template v-else>
+        <AppSidebar
+          :active="active"
+          :maximized="isMaximized"
+          @navigate="active = $event"
+          @window-close="windowControls?.close()"
+          @window-minimize="windowControls?.minimize()"
+          @window-maximize="windowControls?.toggleMaximize()"
+        />
+        <div class="content-col">
+          <WindowControls ref="windowControls" guard-mods @update:maximized="isMaximized = $event" @closing="isClosing = true" />
+          <main class="content">
+            <Transition name="view">
+              <HomeView v-if="active === 'home'" key="home" @navigate="active = $event" />
+              <SkinsView v-else-if="active === 'skins'" key="skins" />
+              <ModsView v-else-if="active === 'mods'" key="mods" />
+              <RulesView v-else-if="active === 'rules'" key="rules" />
+              <SettingsView v-else-if="active === 'settings'" key="settings" />
+              <ProfileView v-else-if="active === 'profile'" :key="`profile:${profileView.nick}`" :nick="profileView.nick" />
+            </Transition>
+          </main>
+        </div>
+        <ProgressToast />
+        <NotificationStack />
+        <UpdateModal />
+        <ConfirmDialog />
+        <LoginOverlay />
+        <TourOverlay @navigate="active = $event" />
+        <Transition name="dim">
+          <div v-if="skinsState.elybyLoginPending" class="login-dim"></div>
+        </Transition>
+      </template>
     </div>
   </template>
 </template>

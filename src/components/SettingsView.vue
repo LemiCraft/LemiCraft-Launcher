@@ -972,6 +972,11 @@ onUnmounted(() => {
 }
 
 .version {
+  border: 0;
+  padding: 4px 7px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-mono);
   font-size: 13px;
   color: var(--text-muted);
 }

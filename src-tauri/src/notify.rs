@@ -128,6 +128,31 @@ pub async fn show_news_toast(app: AppHandle, id: String, title: String, body: St
     }
 }
 
+/// A generic launcher notification for newly issued punishments and other account events.
+#[tauri::command]
+pub async fn show_launcher_notification(app: AppHandle, title: String, body: String, force: Option<bool>) -> Result<(), String> {
+    if muted(&app, force) {
+        return Ok(());
+    }
+    #[cfg(windows)]
+    {
+        let identity = app.config().identifier.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            tauri_winrt_notification::Toast::new(&identity)
+                .title(&title)
+                .text1(&body)
+                .show()
+                .map_err(|err| err.to_string())
+        })
+        .await
+        .map_err(|err| err.to_string())?
+    }
+    #[cfg(not(windows))]
+    {
+        app.notification().builder().title(title).body(body).show().map_err(|err| err.to_string())
+    }
+}
+
 #[tauri::command]
 pub fn get_autostart(app: AppHandle) -> bool {
     app.autolaunch().is_enabled().unwrap_or(false)
