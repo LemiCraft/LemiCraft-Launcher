@@ -112,6 +112,15 @@ export function startTour() {
   tourState.open = true;
 }
 
+/** The new welcome flow already shows the greeting, so continue the guide at its first section. */
+export function startTourAfterWelcome() {
+  if (wasShown()) return;
+  tourState.step = 1;
+  tourState.uploadOpened = false;
+  tourState.paused = false;
+  tourState.open = true;
+}
+
 export function finishTour() {
   tourState.open = false;
   tourState.accountMenu = false;
