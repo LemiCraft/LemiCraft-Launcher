@@ -613,7 +613,11 @@ fn spawn_with_log_streaming(
                     let _ = app.emit("game-stopped", ());
                     crate::discord_rpc::set_idle(&app);
                     if !status.success() {
-                        let _ = app.emit("game-crashed", status.code());
+                        let diagnosis = diagnose_crash(&app);
+                        if let Some(d) = &diagnosis {
+                            push_log(&app, &format!("[Лаунчер] Возможная причина: {}. {}", d.title, d.hint));
+                        }
+                        let _ = app.emit("game-crashed", serde_json::json!({ "code": status.code(), "diagnosis": diagnosis }));
                     }
                     restore_main_window(&app, &on_launch);
                     break;
@@ -633,6 +637,24 @@ fn spawn_with_log_streaming(
     });
 
     Ok(())
+}
+
+/// What the game printed last (the live buffer and the end of latest.log), read for the cause of the crash
+fn diagnose_crash(app: &AppHandle) -> Option<crate::crash_analysis::Diagnosis> {
+    const FILE_TAIL_BYTES: usize = 200_000;
+    let mut text = String::new();
+    if let Ok(buffer) = app.state::<GameLogBuffer>().0.lock() {
+        for line in buffer.iter() {
+            text.push_str(line);
+            text.push('\n');
+        }
+    }
+    if let Ok(file) = std::fs::read_to_string(current_log_path()) {
+        let start = file.len().saturating_sub(FILE_TAIL_BYTES);
+        let start = (start..file.len()).find(|i| file.is_char_boundary(*i)).unwrap_or(file.len());
+        text.push_str(&file[start..]);
+    }
+    crate::crash_analysis::analyze(&text)
 }
 
 fn restore_main_window(app: &AppHandle, on_launch: &str) {

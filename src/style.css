@@ -10,6 +10,9 @@
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #141317; }
 @property --bg-sidebar { syntax: '<color>'; inherits: true; initial-value: #19181d; }
 @property --card { syntax: '<color>'; inherits: true; initial-value: #201f24; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ff5f5f; }
+@property --accent-hover { syntax: '<color>'; inherits: true; initial-value: #ff7373; }
+@property --accent-text-on { syntax: '<color>'; inherits: true; initial-value: #1a0f0f; }
 @property --hero-b { syntax: '<color>'; inherits: true; initial-value: #1a1720; }
 @property --hero-c { syntax: '<color>'; inherits: true; initial-value: #1c1620; }
 
@@ -34,7 +37,10 @@
 
   --accent: #ff5f5f;
   --accent-hover: #ff7373;
-  --accent-soft: rgba(255, 95, 95, 0.14);
+  /* the other shades are mixed from the accent, so a change of the accent moves all of them together */
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  /* How much of the window backdrop the page lets through: 1 is the usual, more is more opaque, less is more transparent */
+  --glass: 1;
   --accent-text-on: #1a0f0f;
 
   --gold: #e7c873;
@@ -69,16 +75,45 @@
 
 /* Set while the window backdrop (acrylic/mica) is on: the big backgrounds let it show through */
 :root.translucent {
-  --bg: rgba(16, 15, 19, 0.58);
-  --bg-sidebar: rgba(20, 19, 24, 0.5);
-  --card: rgba(34, 32, 39, 0.58);
-  --hero-b: rgba(26, 23, 32, 0.5);
-  --hero-c: rgba(28, 22, 32, 0.46);
+  --bg: rgba(16, 15, 19, calc(0.58 * var(--glass)));
+  --bg-sidebar: rgba(20, 19, 24, calc(0.5 * var(--glass)));
+  --card: rgba(34, 32, 39, calc(0.58 * var(--glass)));
+  --hero-b: rgba(26, 23, 32, calc(0.5 * var(--glass)));
+  --hero-c: rgba(28, 22, 32, calc(0.46 * var(--glass)));
+}
+
+/* The backdrops differ: Mica Alt is flat and dark, so the cards need more body; the thin acrylic is light, so the page lets more of it through */
+:root.translucent[data-material='mica_alt'] {
+  --bg: rgba(14, 13, 17, calc(0.5 * var(--glass)));
+  --bg-sidebar: rgba(20, 19, 24, calc(0.55 * var(--glass)));
+  --card: rgba(40, 38, 46, calc(0.72 * var(--glass)));
+  --hero-b: rgba(30, 27, 37, calc(0.6 * var(--glass)));
+  --hero-c: rgba(32, 26, 37, calc(0.56 * var(--glass)));
+}
+:root.translucent[data-material='acrylic_thin'] {
+  --bg: rgba(16, 15, 19, calc(0.36 * var(--glass)));
+  --bg-sidebar: rgba(20, 19, 24, calc(0.32 * var(--glass)));
+  --card: rgba(34, 32, 39, calc(0.44 * var(--glass)));
+  --hero-b: rgba(26, 23, 32, calc(0.34 * var(--glass)));
+  --hero-c: rgba(28, 22, 32, calc(0.3 * var(--glass)));
+}
+
+/* While one backdrop is swapped for another the page is opaque for a moment, so the swap is not seen */
+:root.translucent.switching,
+:root.translucent.switching[data-material] {
+  --bg: #141317;
+  --bg-sidebar: #19181d;
+  --card: #201f24;
+  --hero-b: #1a1720;
+  --hero-c: #1c1620;
+  transition: --bg 0.16s ease, --bg-sidebar 0.16s ease, --card 0.16s ease, --hero-b 0.16s ease, --hero-c 0.16s ease;
 }
 
 /* Added on the first user toggle only, so the startup state doesn't animate in */
-:root.theme-anim {
-  transition: --bg 0.3s ease, --bg-sidebar 0.3s ease, --card 0.3s ease, --hero-b 0.3s ease, --hero-c 0.3s ease;
+:root.theme-anim,
+:root.accent-anim {
+  transition: --bg 0.3s ease, --bg-sidebar 0.3s ease, --card 0.3s ease, --hero-b 0.3s ease, --hero-c 0.3s ease,
+    --accent 0.35s ease, --accent-hover 0.35s ease, --accent-text-on 0.35s ease;
 }
 
 .edge-fade {

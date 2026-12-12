@@ -16,6 +16,7 @@ import profileRulesIcon from '../assets/profile-rules.svg?raw';
 import profileWikiIcon from '../assets/profile-wiki.svg?raw';
 import profileFolderIcon from '../assets/profile-folder.svg?raw';
 import profileLogsIcon from '../assets/profile-logs.svg?raw';
+import profileMapIcon from '../assets/profile-map.svg?raw';
 import elyByFavicon from '../assets/elyby-favicon.ico';
 
 function tintIcon(svg) {
@@ -201,6 +202,7 @@ async function openExternal(target) {
 const quickLinks = [
   { id: 'rules', title: 'Правила', icon: profileRulesIcon, action: () => emit('navigate', 'rules') },
   { id: 'wiki', title: 'Вики', icon: profileWikiIcon, action: () => openExternal('https://wiki.lemicraft.ru') },
+  { id: 'map', title: 'Карта', icon: profileMapIcon, action: () => openExternal('https://map.lemicraft.ru') },
   { id: 'folder', title: 'Папка', icon: profileFolderIcon, action: async () => {
     if (!window.__TAURI_INTERNALS__) return;
     const { invoke } = await import('@tauri-apps/api/core');
@@ -436,7 +438,7 @@ const quickLinks = [
   border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
-  box-shadow: 0 6px 16px -6px rgba(255, 95, 95, 0.55);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .brand-name {
@@ -592,7 +594,7 @@ const quickLinks = [
   margin: 4px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 95, 95, 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   background: var(--accent-soft);
 }
 .update-banner-text {
@@ -909,7 +911,7 @@ const quickLinks = [
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .account.here {
-  box-shadow: inset 0 0 0 1px rgba(255, 95, 95, 0.55);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .quick-link-card:hover {
   background: var(--surface-hover);

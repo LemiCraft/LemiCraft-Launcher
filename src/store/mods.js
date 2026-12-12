@@ -1,3 +1,7 @@
+import { parseDeepLink } from '../utils/deepLink.js';
+import { requestPage } from './navigate.js';
+import { newsState } from './news.js';
+import { profileView } from './profile.js';
 import { reactive } from 'vue';
 import { showProgress, hideProgress } from './progressToast.js';
 
@@ -64,8 +68,16 @@ export async function startModsProgressListener() {
 let deepLinkListenerStarted = false;
 
 function handleDeepLink(url) {
-  const match = /^lemicraft:\/\/import\/(.+)$/.exec(url ?? '');
-  if (match) modsState.pendingImportCode = decodeURIComponent(match[1]);
+  const link = parseDeepLink(url);
+  if (!link) return;
+  if (link.type === 'import') modsState.pendingImportCode = link.code;
+  else if (link.type === 'news') {
+    newsState.pendingOpenId = link.id;
+    requestPage('home');
+  } else if (link.type === 'profile') {
+    profileView.nick = link.nick;
+    requestPage('profile');
+  } else if (link.type === 'page') requestPage(link.page);
 }
 
 export async function startDeepLinkListener() {

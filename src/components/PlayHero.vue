@@ -344,7 +344,7 @@ onUnmounted(() => {
   right: -10%;
   width: 480px;
   height: 480px;
-  background: radial-gradient(circle, rgba(255, 95, 95, 0.22), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%);
   pointer-events: none;
   z-index: 0;
 }
@@ -419,13 +419,13 @@ h1 {
   font-size: 16.5px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 12px 24px -10px rgba(255, 95, 95, 0.55);
+  box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--accent) 55%, transparent);
   /* it grows a little instead of moving up: a button that leaves the pointer at its lower edge flickers */
   transition: background 0.25s ease, box-shadow 0.3s ease, transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .play-btn:hover:not(:disabled) {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 55%), var(--accent-hover);
-  box-shadow: 0 14px 28px -10px rgba(255, 95, 95, 0.7);
+  box-shadow: 0 14px 28px -10px color-mix(in srgb, var(--accent) 70%, transparent);
   transform: scale(1.02);
 }
 .play-btn:active:not(:disabled) {
@@ -460,7 +460,7 @@ h1 {
   inset: -10px -14px;
   z-index: -1;
   border-radius: 22px;
-  background: radial-gradient(closest-side, rgba(255, 95, 95, 0.5), transparent 75%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 50%, transparent), transparent 75%);
   opacity: 0.35;
   pointer-events: none;
 }

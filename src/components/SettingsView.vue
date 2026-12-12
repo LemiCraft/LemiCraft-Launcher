@@ -5,7 +5,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { pushNotification } from '../store/notifications.js';
 import { showConfirmDialog } from '../store/confirmDialog.js';
 import ArmedResetButton from './ArmedResetButton.vue';
-import { applyTranslucent } from '../store/appearance.js';
+import { ACCENTS, applyAccent, applyGlass, applyMaterial, applyTranslucent } from '../store/appearance.js';
 import { entryPoints, loadCachedEntryPoints } from '../store/entryPoints.js';
 import EntryPointsModal from './EntryPointsModal.vue';
 
@@ -45,6 +45,39 @@ async function toggleAutostart() {
   }
 }
 const translucent = ref(false);
+const windowMaterial = ref('auto');
+const accent = ref('coral');
+const glass = ref(50);
+const materials = ref([]);
+const materialMenuOpen = ref(false);
+const materialWrapEl = ref(null);
+const materialTriggerEl = ref(null);
+// The list opens upwards when the scroll area has no room below the button for it
+const materialUp = ref(false);
+function toggleMaterialMenu() {
+  if (!materialMenuOpen.value) {
+    const trigger = materialTriggerEl.value?.getBoundingClientRect();
+    const box = scrollEl.value?.getBoundingClientRect();
+    const need = (materials.value.length + 1) * 38 + 24;
+    materialUp.value = !!trigger && !!box && box.bottom - trigger.bottom < need && trigger.top - box.top > need;
+  }
+  materialMenuOpen.value = !materialMenuOpen.value;
+}
+
+// "Off" is a choice of the same list: it is the switch of the translucent window
+const materialOptions = computed(() => [{ id: 'off', label: 'Выключено' }, ...materials.value]);
+const materialChoice = computed(() => (translucent.value ? windowMaterial.value : 'off'));
+const materialLabel = computed(() => materialOptions.value.find((m) => m.id === materialChoice.value)?.label ?? 'Выключено');
+function selectMaterial(id) {
+  flipSelect(materialTriggerEl.value, () => {
+    if (id === 'off') translucent.value = false;
+    else {
+      windowMaterial.value = id;
+      translucent.value = true;
+    }
+    materialMenuOpen.value = false;
+  });
+}
 const translucencySupported = ref(false);
 const gameDir = ref(null);
 const defaultGameDir = ref('');
@@ -202,6 +235,9 @@ function handleOutsideClick(event) {
   if (profileMenuOpen.value && profileWrapEl.value && !profileWrapEl.value.contains(event.target)) {
     profileMenuOpen.value = false;
   }
+  if (materialMenuOpen.value && materialWrapEl.value && !materialWrapEl.value.contains(event.target)) {
+    materialMenuOpen.value = false;
+  }
 }
 onMounted(() => document.addEventListener('click', handleOutsideClick));
 
@@ -246,7 +282,18 @@ onMounted(async () => {
   notifications.value = settings.notifications ?? true;
   invoke('get_autostart').then((on) => (autostart.value = !!on), () => {});
   translucent.value = settings.translucent;
+  windowMaterial.value = settings.window_material ?? 'auto';
+  accent.value = settings.accent ?? 'coral';
+  glass.value = settings.glass ?? 50;
   translucencySupported.value = await invoke('get_translucency_support');
+  invoke('get_window_materials').then((list) => {
+    materials.value = list ?? [];
+    // a saved value that this system does not have (the old "auto", for one) becomes the usual material
+    if (materials.value.length && !materials.value.some((m) => m.id === windowMaterial.value)) {
+      windowMaterial.value = materials.value.find((m) => m.id === 'acrylic')?.id ?? materials.value[0].id;
+    }
+    applyMaterial(windowMaterial.value);
+  }, () => {});
   gameDir.value = settings.game_dir;
   defaultGameDir.value = await invoke('get_default_game_dir');
   invoke('get_total_ram_gb').then((total) => {
@@ -260,11 +307,40 @@ onMounted(async () => {
 });
 
 let saveTimer = null;
-watch(translucent, (on) => {
-  if (settingsLoaded.value && translucencySupported.value) applyTranslucent(on, { animate: true });
+// The backdrop follows the choice at once; the settings file is written a moment later
+// the class lets the colour fade; it is put on at the first change, not at the start, so the start does not animate
+watch(accent, (id) => {
+  document.documentElement.classList.add('accent-anim');
+  applyAccent(id);
+});
+watch(glass, (value) => applyGlass(value));
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let materialSwitch = 0;
+watch([translucent, windowMaterial], async ([on, material], [wasOn, wasMaterial]) => {
+  if (!settingsLoaded.value || !translucencySupported.value) return;
+  const { invoke } = await import('@tauri-apps/api/core');
+  const root = document.documentElement;
+  const turn = ++materialSwitch;
+  if (on && wasOn && material !== wasMaterial) {
+    // The system swaps one backdrop for another in an instant, so the page covers the swap: it turns opaque,
+    // the backdrop changes behind it, and it turns translucent again
+    root.classList.add('theme-anim', 'switching');
+    await pause(180);
+    if (turn !== materialSwitch) return;
+    applyMaterial(material);
+    await invoke('apply_window_effect', { enabled: on, material }).catch(() => {});
+    await pause(90);
+    if (turn === materialSwitch) root.classList.remove('switching');
+    return;
+  }
+  root.classList.remove('switching');
+  applyMaterial(material);
+  applyTranslucent(on, { animate: true });
+  invoke('apply_window_effect', { enabled: on, material }).catch(() => {});
 });
 
-watch([ram, jvmArgs, onLaunch, autoConnect, autoConnectRoute, showLogs, crashAnalyzer, discordRpc, notifications, translucent, gameDir], () => {
+watch([ram, jvmArgs, onLaunch, autoConnect, autoConnectRoute, showLogs, crashAnalyzer, discordRpc, notifications, translucent, windowMaterial, accent, glass, gameDir], () => {
   if (!settingsLoaded.value || !window.__TAURI_INTERNALS__) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
@@ -281,6 +357,9 @@ watch([ram, jvmArgs, onLaunch, autoConnect, autoConnectRoute, showLogs, crashAna
         discord_rpc: discordRpc.value,
         notifications: notifications.value,
         translucent: translucent.value,
+        window_material: windowMaterial.value,
+        accent: accent.value,
+        glass: Number(glass.value),
         game_dir: gameDir.value,
       },
     });
@@ -511,16 +590,63 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section v-if="translucencySupported" class="group">
+    <section class="group">
       <h2>Внешний вид</h2>
       <div class="row">
         <div class="row-text">
-          <span class="row-title">Полупрозрачный фон</span>
-          <span class="row-sub">Размытый фон окна, сквозь который видны обои и окна позади</span>
+          <span class="row-title">Цвет акцента</span>
+          <span class="row-sub">Цвет кнопок, подсветки и переключателей</span>
         </div>
-        <button class="toggle" role="switch" :aria-checked="translucent" aria-label="Полупрозрачный фон" :class="{ on: translucent }" @click="translucent = !translucent">
-          <span class="knob"></span>
-        </button>
+        <div class="accent-swatches" role="radiogroup" aria-label="Цвет акцента">
+          <button
+            v-for="option in ACCENTS"
+            :key="option.id"
+            type="button"
+            class="swatch"
+            role="radio"
+            :aria-checked="accent === option.id"
+            :aria-label="option.label"
+            :title="option.label"
+            :class="{ on: accent === option.id }"
+            :style="{ '--swatch': option.color }"
+            @click="accent = option.id"
+          ></button>
+        </div>
+      </div>
+      <div v-if="translucencySupported" class="row">
+        <div class="row-text">
+          <span class="row-title">Материал окна</span>
+          <span class="row-sub">Фон окна, сквозь который видны обои и окна позади. Mica берёт цвета обоев, акрил размывает то, что за окном</span>
+        </div>
+        <div class="dropdown-wrap" ref="materialWrapEl">
+          <button class="dropdown-trigger" ref="materialTriggerEl" @click="toggleMaterialMenu">
+            {{ materialLabel }}
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" :class="{ open: materialMenuOpen }"><path d="M7 10l5 5 5-5H7Z"/></svg>
+          </button>
+          <Transition name="dropdown">
+            <div v-if="materialMenuOpen" class="dropdown-menu" :class="{ up: materialUp }">
+              <button
+                v-for="opt in materialOptions"
+                :key="opt.id"
+                class="dropdown-item"
+                :class="{ active: materialChoice === opt.id }"
+                @click="selectMaterial(opt.id)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </Transition>
+        </div>
+      </div>
+      <div v-if="translucencySupported && translucent" class="row">
+        <div class="row-text">
+          <span class="row-title">Прозрачность</span>
+          <span class="row-sub">Сколько фона окна видно сквозь страницу</span>
+        </div>
+        <div class="ram-control">
+          <input type="range" aria-label="Прозрачность" min="0" max="100" step="5" v-model.number="glass" />
+          <span class="ram-value mono">{{ glass }}%</span>
+        </div>
       </div>
     </section>
 
@@ -831,6 +957,28 @@ onUnmounted(() => {
   }
 }
 
+.accent-swatches {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+  cursor: pointer;
+  transition: transform var(--d-fast) var(--ease-out), border-color var(--d-base) ease;
+}
+.swatch:hover {
+  transform: scale(1.12);
+}
+.swatch.on {
+  border-color: var(--text);
+}
+
 .ram-control {
   display: flex;
   align-items: center;
@@ -912,6 +1060,11 @@ onUnmounted(() => {
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: var(--shadow-pop);
+}
+
+.dropdown-menu.up {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 .dropdown-item {

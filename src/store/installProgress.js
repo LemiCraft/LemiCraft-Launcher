@@ -70,12 +70,15 @@ export async function startInstallListeners() {
     installState.isGameRunning = false;
   });
 
-  await listen('game-crashed', async () => {
+  await listen('game-crashed', async (event) => {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
       const settings = await invoke('get_settings');
       if (settings.crash_analyzer) {
-        pushNotification('Игра завершилась аварийно — открываю логи', 'warn');
+        // a guess at the cause is a sentence; without one the log itself is the answer
+        const cause = event.payload?.diagnosis;
+        if (cause) pushNotification(`${cause.title}. ${cause.hint}`, 'warn', 15000);
+        else pushNotification('Игра завершилась аварийно — открываю логи', 'warn');
         await invoke('open_logs_window');
       }
     } catch {}

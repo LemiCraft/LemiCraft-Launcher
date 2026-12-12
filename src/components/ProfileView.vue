@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 10px 10px 12px;
   border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse 70% 55% at 50% 58%, rgba(255, 95, 95, 0.22), transparent 70%), var(--surface);
+  background: radial-gradient(ellipse 70% 55% at 50% 58%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), var(--surface);
   border: 1px solid var(--border);
 }
 .skin-stage {

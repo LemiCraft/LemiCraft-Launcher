@@ -29,6 +29,14 @@ pub struct LauncherSettings {
     pub discord_rpc: bool,
     #[serde(default = "default_translucent")]
     pub translucent: bool,
+    /// The look of the backdrop while the window is translucent
+    #[serde(default = "default_window_material")]
+    pub window_material: String,
+    /// The accent colour of the interface and how much the translucent window lets through (0 to 100)
+    #[serde(default = "default_accent")]
+    pub accent: String,
+    #[serde(default = "default_glass")]
+    pub glass: u32,
     #[serde(default = "default_true")]
     pub notifications: bool,
 }
@@ -39,6 +47,18 @@ fn default_ram_gb() -> u32 {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_accent() -> String {
+    "coral".to_string()
+}
+
+fn default_glass() -> u32 {
+    50
+}
+
+fn default_window_material() -> String {
+    "acrylic".to_string()
 }
 
 fn default_translucent() -> bool {
@@ -73,6 +93,9 @@ impl Default for LauncherSettings {
             crash_analyzer: true,
             discord_rpc: true,
             translucent: default_translucent(),
+            window_material: default_window_material(),
+            accent: default_accent(),
+            glass: default_glass(),
             notifications: true,
         }
     }
@@ -113,6 +136,6 @@ pub fn save_settings(app: tauri::AppHandle, settings: LauncherSettings) -> Resul
     fs::write(settings_path(), json).map_err(|err| err.to_string())?;
     // Applies a toggle flip right away (clears or restores the live activity) instead of on the next event
     crate::discord_rpc::refresh(&app);
-    crate::window_effect::apply(&app, settings.translucent);
+    crate::window_effect::apply(&app, settings.translucent, &settings.window_material);
     Ok(())
 }

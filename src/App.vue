@@ -22,6 +22,7 @@ import { checkForUpdate } from './store/update.js';
 import { modsState, startModsProgressListener, startDeepLinkListener } from './store/mods.js';
 import { startViolationsWatcher } from './store/violations.js';
 import { startNotifyWatcher } from './store/notifyWatch.js';
+import { navRequest } from './store/navigate.js';
 import TourOverlay from './components/TourOverlay.vue';
 import { startTourOnFirstRun } from './store/tour.js';
 import { newsState } from './store/news.js';
@@ -59,6 +60,14 @@ watch(
   ([loggedIn, uuid, provider], [wasLoggedIn, wasUuid, wasProvider]) => {
     if (wasLoggedIn && (!loggedIn || uuid !== wasUuid || provider !== wasProvider)) clearProfile();
     if (!loggedIn && !accountStore.checking && active.value === 'profile' && !profileView.nick) active.value = 'home';
+  },
+);
+
+// A link of the launcher (news, profile, a page) asks for its page
+watch(
+  () => navRequest.stamp,
+  () => {
+    if (navRequest.page) active.value = navRequest.page;
   },
 );
 

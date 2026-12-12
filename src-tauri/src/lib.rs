@@ -2,6 +2,7 @@ mod auth;
 mod http;
 mod auth_ely;
 mod config;
+mod crash_analysis;
 mod discord_rpc;
 #[cfg(windows)]
 mod dpapi;
@@ -156,11 +157,16 @@ pub fn run() {
 
       // Built in code, not from tauri.conf.json: only platforms with a window backdrop get a transparent window
       let main_config = app.config().app.windows.iter().find(|w| w.label == "main").cloned().ok_or("в tauri.conf.json нет окна main")?;
-      let translucent = settings::load().translucent && window_effect::is_supported();
+      let saved = settings::load();
+      let translucent = saved.translucent && window_effect::is_supported();
       let mut builder = WebviewWindowBuilder::from_config(app.handle(), &main_config)?.transparent(window_effect::is_supported());
+      // words of letters and underscores; anything else is dropped before it reaches the script
+      let word = |text: &str| -> String { text.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').collect() };
+      let mut script = format!("window.__LC_ACCENT__ = '{}'; window.__LC_GLASS__ = {};", word(&saved.accent), saved.glass.min(100));
       if translucent {
-        builder = builder.initialization_script("window.__LC_TRANSLUCENT__ = true;");
+        script.push_str(&format!(" window.__LC_TRANSLUCENT__ = true; window.__LC_MATERIAL__ = '{}';", word(&saved.window_material)));
       }
+      builder = builder.initialization_script(script);
       #[cfg(target_os = "macos")]
       {
         builder = builder.shadow(true);
@@ -169,7 +175,7 @@ pub fn run() {
       if notify::started_by_system() {
         let _ = main_window.minimize();
       }
-      window_effect::apply(app.handle(), translucent);
+      window_effect::apply(app.handle(), translucent, &saved.window_material);
 
       Ok(())
     })
@@ -217,6 +223,8 @@ pub fn run() {
       game::is_game_installed,
       settings::get_total_ram_gb,
       window_effect::get_translucency_support,
+      window_effect::get_window_materials,
+      window_effect::apply_window_effect,
       skin::fetch_skin_data_uri,
       skin::get_current_account_skins,
       skin::get_cached_current_account_skins,
