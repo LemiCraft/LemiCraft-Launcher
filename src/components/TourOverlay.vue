@@ -1,7 +1,7 @@
 <script setup>
+import { accountStore } from '../store/account.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import logo from '../assets/logo.png';
-import { accountStore } from '../store/account.js';
 import { installState, launchGame } from '../store/installProgress.js';
 import { useFocusTrap } from '../composables/useFocusTrap.js';
 import { TOUR_STEPS, tourState, finishTour, nextTourStep, previousTourStep } from '../store/tour.js';
@@ -17,8 +17,8 @@ const step = computed(() => TOUR_STEPS[tourState.step]);
 const rect = ref(null);
 const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
 const visible = computed(() => tourState.open && !tourState.paused);
-const loggedIn = computed(() => accountStore.loggedIn);
 const isWelcome = computed(() => !!step.value.welcome);
+const loggedIn = computed(() => accountStore.loggedIn);
 const isLast = computed(() => tourState.step === TOUR_STEPS.length - 1);
 const cardWidth = computed(() => (isWelcome.value ? WELCOME_WIDTH : step.value.task ? CARD_WIDTH + 40 : CARD_WIDTH));
 const tourEl = ref(null);
@@ -58,11 +58,6 @@ watch(visible, (now) => {
 });
 watch(() => [tourState.open, tourState.step, tourState.paused], () => visible.value && goToStep(), { immediate: true });
 
-// A successful login moves the guide on
-watch(loggedIn, (now) => {
-  if (now && tourState.open && step.value.task === 'login') nextTourStep();
-});
-
 const spotlight = computed(() => {
   const r = rect.value;
   if (!r) return { left: `${viewport.value.width / 2}px`, top: `${viewport.value.height / 2}px`, width: '0px', height: '0px' };
@@ -91,11 +86,6 @@ const cardStyle = computed(() => {
 const mainButton = computed(() => {
   const task = step.value.task;
   if (isWelcome.value) return { label: 'Показать', run: nextTourStep };
-  if (task === 'login') {
-    return loggedIn.value
-      ? { label: 'Дальше', run: nextTourStep }
-      : { label: 'Войти', run: () => { tourState.loginRequests += 1; } };
-  }
   if (task === 'skin') {
     // before the dialog has been opened the button opens it, and after it the button goes on
     return !loggedIn.value || tourState.uploadOpened
@@ -109,15 +99,6 @@ const mainButton = computed(() => {
   }
   return { label: isLast.value ? 'Закончить' : 'Дальше', run: nextTourStep };
 });
-
-// the account menu is open during the login step
-watch(
-  () => tourState.open && !tourState.paused && !!step.value.opensAccountMenu,
-  (open) => {
-    tourState.accountMenu = open;
-  },
-  { immediate: true },
-);
 
 // A task step lets clicks through the lit place only; the panels shut the rest (the whole screen at other steps)
 const passThrough = computed(() => !!step.value.task && !!rect.value);
@@ -142,8 +123,7 @@ watch(() => installState.isInstalling, (now) => {
   if (now && tourState.open && step.value.task === 'play') finishTour();
 });
 
-// a task can be put off, except a login that is already done
-const canPutOff = computed(() => !!step.value.task && !(step.value.task === 'login' && loggedIn.value));
+const canPutOff = computed(() => !!step.value.task);
 
 function onKeydown(event) {
   if (!visible.value) return;
@@ -176,9 +156,8 @@ onBeforeUnmount(() => {
             <img v-if="isWelcome" class="welcome-logo" :src="logo" alt="" />
             <h2>{{ step.title }}</h2>
             <p>{{ step.text }}</p>
-            <p v-if="step.task === 'login' && loggedIn" class="done-note">Вы уже вошли в аккаунт</p>
-            <p v-else-if="step.task === 'skin' && !loggedIn" class="done-note warn">Скины доступны после входа в аккаунт</p>
-            <p v-else-if="step.task === 'play' && !loggedIn" class="done-note warn">Для запуска сначала войдите в аккаунт</p>
+            <p v-if="step.task === 'skin' && !loggedIn" class="done-note">Скины доступны после входа в аккаунт</p>
+            <p v-else-if="step.task === 'play' && !loggedIn" class="done-note">Для запуска сначала войдите в аккаунт</p>
           </div>
         </Transition>
 
@@ -300,12 +279,10 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   color: var(--text-muted);
 }
+
 .done-note {
   margin-top: 8px;
   font-weight: 600;
-  color: var(--good) !important;
-}
-.done-note.warn {
   color: var(--gold) !important;
 }
 

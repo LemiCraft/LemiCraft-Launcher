@@ -1,7 +1,5 @@
 <script setup>
 import { WIKI } from '../config.js';
-import { tourState } from '../store/tour.js';
-import { useFocusTrap } from '../composables/useFocusTrap.js';
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { accountStore } from '../store/account.js';
 import { useLogin } from '../composables/useLogin.js';
@@ -12,14 +10,14 @@ import { profileView } from '../store/profile.js';
 import SkinFace from './SkinFace.vue';
 import MacTrafficLights from './MacTrafficLights.vue';
 import { isMac } from '../utils/platform.js';
-import ghostIcon from '../assets/ghost.svg?raw';
 import profileRulesIcon from '../assets/profile-rules.svg?raw';
 import profileWikiIcon from '../assets/profile-wiki.svg?raw';
 import profileFolderIcon from '../assets/profile-folder.svg?raw';
 import profileLogsIcon from '../assets/profile-logs.svg?raw';
 import elyByFavicon from '../assets/elyby-favicon.ico';
-import settingsIconSvg from '../assets/settings-svgrepo-com.svg?raw';
-import skinsIconSvg from '../assets/cloth-clothes-clothing-neck-shirt-svgrepo-com.svg?raw';
+import ghostIcon from '../assets/ghost.svg?raw';
+import settingsIconSvg from '../assets/settings.svg?raw';
+import skinsIconSvg from '../assets/skins.svg?raw';
 
 function tintIcon(svg) {
   return svg
@@ -90,35 +88,18 @@ function openViolation() {
 const displayName = computed(() => (accountStore.loggedIn ? accountStore.username : 'Гость'));
 const displayRank = computed(() => (accountStore.loggedIn ? accountStore.provider : 'Войти в аккаунт'));
 
-const { authError, loggingInProvider, loginMicrosoft, loginElyBy, logout } = useLogin();
+const { logout } = useLogin();
 const menuOpen = ref(false);
-const loginChoiceOpen = ref(false);
-const loginChoiceEl = ref(null);
-useFocusTrap(loginChoiceEl, loginChoiceOpen);
 const accountWrapEl = ref(null);
 
 function toggleMenu() {
   menuOpen.value = !menuOpen.value;
 }
 
-watch(
-  () => tourState.loginRequests,
-  () => {
-    if (accountStore.loggedIn) return;
-    tourState.paused = true;
-    openLoginChoice();
-  },
-);
-// the choice or the login has ended without a login: the guide comes back to the same step
-watch([loginChoiceOpen, loggingInProvider], ([choice, logging]) => {
-  if (tourState.paused && !choice && !logging) tourState.paused = false;
-});
-
-function openLoginChoice() {
-  // pressed by the player on the lit button while the guide is open: the guide steps aside, as for its own button
-  if (tourState.open) tourState.paused = true;
+// a guest goes back to the welcome screen to choose an account
+function enterLogin() {
   menuOpen.value = false;
-  loginChoiceOpen.value = true;
+  accountStore.guest = false;
 }
 
 function activateQuickLink(link) {
@@ -132,45 +113,18 @@ function openPersonalAccount() {
   menuOpen.value = false;
 }
 
-// the guide opens the menu of the account at the step of the login, and a click on its dimming must not close it
-watch(
-  () => tourState.accountMenu,
-  (open) => {
-    menuOpen.value = open;
-  },
-);
-
 function handleOutsideClick(event) {
-  if (tourState.open) return;
   if (menuOpen.value && accountWrapEl.value && !accountWrapEl.value.contains(event.target)) {
     menuOpen.value = false;
   }
 }
 
-function handleLoginChoiceKeydown(event) {
-  if (event.key === 'Escape') loginChoiceOpen.value = false;
-}
-
 onMounted(() => {
   document.addEventListener('click', handleOutsideClick);
-  document.addEventListener('keydown', handleLoginChoiceKeydown);
 });
 onUnmounted(() => {
   document.removeEventListener('click', handleOutsideClick);
-  document.removeEventListener('keydown', handleLoginChoiceKeydown);
 });
-
-async function handleLoginMicrosoft() {
-  loginChoiceOpen.value = false;
-  await loginMicrosoft();
-  menuOpen.value = false;
-}
-
-async function handleLoginElyBy() {
-  loginChoiceOpen.value = false;
-  await loginElyBy();
-  menuOpen.value = false;
-}
 
 async function handleLogout() {
   await logout();
@@ -201,7 +155,7 @@ onMounted(() => {
 });
 
 const items = [
-  { id: 'home', label: 'Главная', icon: 'M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z' },
+  { id: 'home', label: 'Главная', icon: 'M2.5 11 12 2.5l9.5 8.5v9.5a1 1 0 0 1-1 1H15v-7H9v7H3.5a1 1 0 0 1-1-1Z' },
   { id: 'skins', label: 'Скины', icon: skinsIconSvg },
   { id: 'mods', label: 'Моды', icon: 'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z' },
   { id: 'map', label: 'Карта', icon: 'M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z' },
@@ -314,15 +268,12 @@ const quickLinks = [
           <div v-else class="guest-login">
             <div class="guest-heading">
               <div class="profile-details">
-                <span class="profile-name">{{ accountStore.checking ? 'Проверяю аккаунт' : 'Гость' }}</span>
-                <span class="profile-provider">{{ accountStore.checking ? 'Подождите секунду' : 'Войдите в аккаунт' }}</span>
+                <span class="profile-name">Гость</span>
+                <span class="profile-provider">Войдите в аккаунт</span>
               </div>
-              <div v-if="accountStore.checking" class="profile-avatar skeleton"></div>
-              <div v-else class="profile-avatar guest-avatar" v-html="tintIcon(ghostIcon)"></div>
+              <div class="profile-avatar guest-avatar" v-html="tintIcon(ghostIcon)"></div>
             </div>
-            <button class="menu-account-link guest-login-button" data-tour="login-btn" :disabled="accountStore.checking" @click="openLoginChoice">
-              {{ accountStore.checking ? 'Проверяю...' : 'Войти' }}
-            </button>
+            <button class="menu-account-link guest-login-button" @click="enterLogin">Войти</button>
           </div>
 
           <div class="quick-links-grid">
@@ -339,53 +290,16 @@ const quickLinks = [
             </button>
           </div>
 
-          <p v-if="authError" class="menu-error">{{ authError }}</p>
           <button v-if="accountStore.loggedIn" class="menu-logout" @click="handleLogout">Выйти</button>
         </div>
       </Transition>
 
-      <Transition name="login-choice">
-      <div
-        v-if="loginChoiceOpen"
-        class="login-choice-overlay"
-        role="presentation"
-        @click.self="loginChoiceOpen = false"
-      >
-          <section ref="loginChoiceEl" class="login-choice-dialog" role="dialog" aria-modal="true" aria-labelledby="login-choice-title">
-            <button class="login-choice-close" aria-label="Закрыть" @click="loginChoiceOpen = false">×</button>
-            <h2 id="login-choice-title">Войти в аккаунт</h2>
-            <p>Выберите способ входа</p>
-            <button class="provider-choice" @click="handleLoginMicrosoft">
-              <svg class="microsoft-logo" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#f25022" d="M1 1h10v10H1z" />
-                <path fill="#7fba00" d="M13 1h10v10H13z" />
-                <path fill="#00a4ef" d="M1 13h10v10H1z" />
-                <path fill="#ffb900" d="M13 13h10v10H13z" />
-              </svg>
-              <span>Продолжить с Microsoft</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-            </button>
-            <button class="provider-choice" @click="handleLoginElyBy">
-              <img class="provider-dialog-elyby-mark" :src="elyByFavicon" alt="" />
-              <span>Продолжить с Ely.by</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-            </button>
-            <div class="login-choice-links">
-              <button @click="openExternal('https://account.ely.by/register')">Нет аккаунта Ely.by?</button>
-              <button @click="openExternal('https://lemicraft.ru/how-to-play')">Купить проходку</button>
-              <button @click="openExternal('https://www.minecraft.net/store/minecraft-java-bedrock-edition-pc')">Купить Minecraft</button>
-            </div>
-          </section>
-        </div>
-      </Transition>
-
-      <button class="account" :class="{ here: active === 'profile' || active === 'rules' }" data-tour="account" @click="toggleMenu">
+      <button class="account" :class="{ here: active === 'profile' || active === 'rules' }" @click="toggleMenu">
         <!-- the old and the new picture and text sit in the same place while they cross-fade, so nothing around them moves -->
         <div class="account-avatar-slot">
           <Transition name="account-fade">
-            <div v-if="accountStore.checking" key="checking" class="avatar skeleton account-layer"></div>
-            <SkinFace v-else-if="accountStore.loggedIn && accountStore.skinUrl" :key="accountStore.skinUrl" class="account-layer" :url="accountStore.skinUrl" :size="32" :radius="9" />
-            <div v-else-if="accountStore.loggedIn && accountStore.skinLoading" key="skeleton" class="avatar skeleton account-layer"></div>
+            <SkinFace v-if="accountStore.loggedIn && accountStore.skinUrl" :key="accountStore.skinUrl" class="account-layer" :url="accountStore.skinUrl" :size="32" :radius="9" />
+            <div v-else-if="accountStore.skinLoading" key="skeleton" class="avatar skeleton account-layer"></div>
             <div v-else-if="!accountStore.loggedIn" key="guest" class="avatar guest-avatar account-layer" v-html="tintIcon(ghostIcon)"></div>
             <div v-else key="letter" class="avatar account-layer">
               {{ displayName.charAt(0) }}
@@ -395,14 +309,12 @@ const quickLinks = [
         <div class="account-info">
           <span class="account-text-slot">
             <Transition name="account-fade">
-              <span v-if="accountStore.checking" key="checking" class="account-name text-bone"></span>
-              <span v-else :key="displayName" class="account-name">{{ displayName }}</span>
+              <span :key="displayName" class="account-name">{{ displayName }}</span>
             </Transition>
           </span>
           <span class="account-text-slot">
             <Transition name="account-fade">
-              <span v-if="accountStore.checking" key="checking" class="account-rank text-bone short"></span>
-              <span v-else :key="displayRank" class="account-rank">{{ displayRank }}</span>
+              <span :key="displayRank" class="account-rank">{{ displayRank }}</span>
             </Transition>
           </span>
         </div>
@@ -432,7 +344,7 @@ const quickLinks = [
   padding-top: 14px;
 }
 
-/* Above the login overlay (z-index 120), like the Windows window controls */
+/* Above the dimming of a login, like the Windows window controls */
 .mac-lights-row {
   position: relative;
   z-index: 130;
@@ -483,7 +395,7 @@ const quickLinks = [
   height: var(--h);
   transform: translateY(var(--y));
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  background: var(--accent-soft);
   opacity: 0;
   pointer-events: none;
 }
@@ -711,19 +623,6 @@ const quickLinks = [
   grid-area: 1 / 1;
   min-width: 0;
 }
-.text-bone {
-  display: block;
-  width: 92px;
-  height: 14px;
-  margin: 1px 0;
-  border-radius: 6px;
-  background: var(--surface-2);
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
-}
-.text-bone.short {
-  width: 58px;
-  height: 12px;
-}
 .account-fade-enter-active,
 .account-fade-leave-active {
   transition: opacity 0.25s ease;
@@ -835,10 +734,6 @@ const quickLinks = [
   width: 62%;
   height: 62%;
 }
-.avatar.guest-avatar :deep(svg) {
-  width: 19px;
-  height: 19px;
-}
 .profile-details {
   width: 100%;
   min-width: 0;
@@ -896,6 +791,18 @@ const quickLinks = [
 .menu-account-link:hover {
   background: #76373d;
 }
+.provider-mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+}
+.avatar.guest-avatar :deep(svg) {
+  width: 19px;
+  height: 19px;
+}
 .guest-login-button {
   margin-top: 0;
   background: transparent;
@@ -912,14 +819,6 @@ const quickLinks = [
 }
 .guest-heading {
   margin-bottom: 4px;
-}
-.provider-mark {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
 }
 .quick-links-grid {
   display: grid;
@@ -983,107 +882,6 @@ const quickLinks = [
 .quick-link-icon :deep(g) {
   stroke: currentColor;
 }
-.login-choice-overlay {
-  -webkit-app-region: no-drag;
-  position: fixed;
-  inset: 0;
-  z-index: 180;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(8, 7, 9, 0.78);
-}
-.login-choice-enter-active,
-.login-choice-leave-active {
-  transition: opacity 0.2s ease;
-}
-.login-choice-enter-active .login-choice-dialog,
-.login-choice-leave-active .login-choice-dialog {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-}
-.login-choice-enter-from,
-.login-choice-leave-to {
-  opacity: 0;
-}
-.login-choice-enter-from .login-choice-dialog,
-.login-choice-leave-to .login-choice-dialog {
-  opacity: 0;
-  transform: translateY(14px) scale(0.97);
-}
-.login-choice-dialog {
-  position: relative;
-  width: min(360px, 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 28px 24px 24px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
-}
-.login-choice-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-faint);
-  font: 400 24px/1 var(--font-body);
-  cursor: pointer;
-}
-.login-choice-close:hover { background: var(--surface-hover); color: var(--text); }
-.login-choice-dialog h2 {
-  margin-top: 4px;
-  color: var(--text);
-  font: 800 19px/1.2 var(--font-display);
-}
-.login-choice-dialog > p { margin: -3px 0 8px; color: var(--text-muted); font-size: 13px; }
-.provider-choice {
-  width: 100%;
-  min-height: 50px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: transparent;
-  color: var(--text);
-  font: 650 13px var(--font-body);
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-}
-.provider-choice:hover { background: var(--surface-hover); border-color: var(--text-faint); transform: translateY(-1px); }
-.provider-choice > span:nth-child(2) { flex: 1; }
-.provider-choice > svg:last-child { width: 16px; height: 16px; fill: none; stroke: var(--text-faint); stroke-width: 1.8; }
-.provider-choice > .microsoft-logo { width: 22px; height: 22px; flex: 0 0 22px; }
-.provider-dialog-elyby-mark { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px; image-rendering: pixelated; }
-.login-choice-links {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 4px;
-}
-.login-choice-links button {
-  max-width: 50%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-faint);
-  font: 12px/1.35 var(--font-body);
-  text-align: left;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.login-choice-links button:hover { color: var(--text); }
 .menu-logout {
   height: 30px;
   display: flex;
@@ -1102,13 +900,6 @@ const quickLinks = [
   background: var(--bad-soft);
 }
 
-.menu-error {
-  padding: 6px 8px 0;
-  font-size: 12px;
-  color: var(--bad);
-  overflow-wrap: anywhere;
-}
-
 /* the menu sits right above its button, so it only rises: no scaling, which looked like it grew out of the left corner */
 .menu-enter-active,
 .menu-leave-active {
@@ -1123,10 +914,6 @@ const quickLinks = [
 @media (prefers-reduced-motion: reduce) {
   .menu-enter-active,
   .menu-leave-active,
-  .login-choice-enter-active,
-  .login-choice-leave-active,
-  .login-choice-enter-active .login-choice-dialog,
-  .login-choice-leave-active .login-choice-dialog,
   .account-fade-enter-active,
   .account-fade-leave-active {
     transition-duration: 0.01ms;

@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { applyAccount, refreshAccount } from '../store/account.js';
 import { pushNotification } from '../store/notifications.js';
 
-// Module-level so the sidebar and the full-screen login overlay see the same login
+// Module-level so the welcome screen and the sidebar see the same login
 const loggingInProvider = ref(null);
 const authError = ref('');
 export const postLoginWelcome = ref(false);
@@ -20,7 +20,7 @@ async function ensureListeners() {
   await listen('auth-success', async (event) => {
     postLoginWelcome.value = true;
     // From the event, not get_current_account: that re-validates the token and a hiccup would wipe the fresh login.
-    // The overlay waits for it (capped, the skin download can be slow) so "Гость" never flashes after it closes
+    // Waited for (capped, the skin download can be slow) so a nameless account never flashes
     try {
       await Promise.race([applyAccount(event.payload), new Promise((resolve) => setTimeout(resolve, REFRESH_WAIT_MS))]);
     } finally {
@@ -43,7 +43,7 @@ async function ensureListeners() {
   });
 }
 
-// The overlay closes on failure and the account menu is already shut, so the error needs its own toast
+// The error also goes to a toast, so it is not lost when the screen that asked has closed
 function reportError(message) {
   authError.value = message;
   pushNotification(message, 'error', LOGIN_ERROR_MS);

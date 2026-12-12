@@ -47,16 +47,6 @@ export const TOUR_STEPS = [
     text: 'Память и профиль производительности, подключение к серверу, уведомления',
   },
   {
-    task: 'login',
-    // the menu of the account is opened, so that the button of the login is seen where it is
-    opensAccountMenu: true,
-    target: '[data-tour="login-btn"], [data-tour="account"]',
-    page: 'home',
-    placement: 'right',
-    title: 'Войдите в аккаунт',
-    text: 'Для игры на сервере и для скинов нужен аккаунт Microsoft или Ely.by. Вход откроется в отдельном окне',
-  },
-  {
     task: 'skin',
     target: '[data-tour="upload-skin"]',
     page: 'skins',
@@ -79,13 +69,11 @@ const DONE_KEY = 'lc-tour-done';
 export const tourState = reactive({
   open: false,
   step: 0,
-  // hidden while a window of its own (the login) works
+  // hidden while a window of its own works
   paused: false,
-  // raised by a step's main button; the sidebar and the skins page answer by opening their dialogs
-  loginRequests: 0,
+  // raised by a step's main button; the skins page answers by opening its dialog
   uploadRequests: 0,
   uploadOpened: false,
-  accountMenu: false,
 });
 
 function wasShown() {
@@ -112,7 +100,7 @@ export function startTour() {
   tourState.open = true;
 }
 
-/** The new welcome flow already shows the greeting, so continue the guide at its first section. */
+// the welcome screen has done the greeting, so the guide skips its own
 export function startTourAfterWelcome() {
   if (wasShown()) return;
   tourState.step = 1;
@@ -123,7 +111,6 @@ export function startTourAfterWelcome() {
 
 export function finishTour() {
   tourState.open = false;
-  tourState.accountMenu = false;
   tourState.paused = false;
   markShown();
 }

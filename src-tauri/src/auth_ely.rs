@@ -279,14 +279,14 @@ fn success_page(ok: bool) -> String {
     let (title, text, icon, icon_color) = if ok {
         (
             "Готово",
-            "Вход выполнен — можно закрыть эту вкладку и вернуться в лаунчер",
+            "Вход выполнен, можно закрыть эту вкладку и вернуться в лаунчер",
             r##"<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6" stroke="#141317" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>"##,
             "#ff5f5f",
         )
     } else {
         (
             "Не удалось войти",
-            "Вход через ely.by не завершён — можно закрыть эту вкладку и попробовать снова в лаунчере",
+            "Вход через ely.by не завершён, можно закрыть эту вкладку и попробовать снова в лаунчере",
             r##"<circle cx="12" cy="12" r="10"/><path d="M9 9l6 6m0-6-6 6" stroke="#141317" stroke-width="2" fill="none" stroke-linecap="round"/>"##,
             "#ef4444",
         )

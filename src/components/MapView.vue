@@ -23,11 +23,8 @@ const me = computed(() => (accountStore.loggedIn ? accountStore.username : ''));
 const meOnline = computed(() => !!me.value && state.online.some((p) => String(p?.name).toLowerCase() === me.value.toLowerCase()));
 const following = computed(() => !!state.following);
 
-// While the map holds the mouse, the cursor is hidden over the whole launcher: the embedded browser hides it only over
-// the map, and it showed up as soon as the mouse left it, while the camera went on turning
-// and the window keeps the cursor inside itself too, so that it does not wander off while the camera turns
-// held inside the map itself (its place on the screen, in physical pixels), not inside the whole window
-// the calls go one after another: a slow "hold" must not land after the "release" that came later
+// While the map holds the mouse, the cursor is hidden over the whole launcher and kept inside the map.
+// The calls are queued, so that a slow "hold" cannot land after a later "release"
 let cursorQueue = Promise.resolve();
 function holdCursor(hold) {
   cursorQueue = cursorQueue.then(() => applyCursor(hold)).catch(() => {});
@@ -50,7 +47,6 @@ async function applyCursor(hold) {
         bottom: Math.round(origin.y + box.bottom * scale),
       };
     }
-    // let go of it meanwhile: nothing is held any more
     if (hold && !state.locked) return;
     await invoke('hold_cursor', { hold, rect });
   } catch {}
@@ -250,6 +246,8 @@ async function openInBrowser() {
   border: 0;
   display: block;
   background: transparent;
+  /* the parent's rounding alone leaves a light edge around a frame */
+  border-radius: calc(var(--radius-md) - 1px);
 }
 .map-loading {
   position: absolute;

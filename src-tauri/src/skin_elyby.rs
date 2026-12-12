@@ -382,13 +382,6 @@ pub async fn wear_elyby_skin(skin_id: i64) -> Result<bool, String> {
 }
 
 #[tauri::command]
-pub async fn take_off_elyby_skin() -> Result<bool, String> {
-    tauri::async_runtime::spawn_blocking(|| wear_elyby_skin_blocking(0))
-        .await
-        .map_err(|err| err.to_string())?
-}
-
-#[tauri::command]
 pub async fn delete_elyby_skin(skin_id: i64) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let session = session_or_err()?;

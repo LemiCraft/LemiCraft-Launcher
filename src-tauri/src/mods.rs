@@ -285,11 +285,6 @@ fn download_bytes(client: &reqwest::blocking::Client, code: &str) -> Result<Vec<
     Ok(bytes.to_vec())
 }
 
-#[tauri::command]
-pub async fn export_mod_selection(ids: Vec<String>) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || export_selection(&timed_client(), &ids)).await.map_err(|err| err.to_string())?
-}
-
 #[derive(Deserialize)]
 struct ImportResponse {
     mods: Vec<String>,

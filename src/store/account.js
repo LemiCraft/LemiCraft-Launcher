@@ -8,6 +8,8 @@ export const accountStore = reactive({
   skinUrl: null,
   provider: null,
   loggedIn: false,
+  // the player chose to look around without an account; kept for this run only
+  guest: false,
   // true while the head of a signed-in account is still being fetched
   skinLoading: false,
   // true from the start until the first answer about the account: until then the launcher does not know
@@ -26,6 +28,7 @@ export async function applyAccount(info) {
     accountStore.uuid = info.uuid;
     accountStore.provider = info.provider;
     accountStore.loggedIn = true;
+    accountStore.guest = false;
     if (!sameAccount) accountStore.skinUrl = null;
     accountStore.skinLoading = !accountStore.skinUrl;
 

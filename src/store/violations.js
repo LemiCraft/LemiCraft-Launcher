@@ -44,6 +44,9 @@ export const violationsState = reactive({
   loading: false,
 });
 
+// whose punishments are in the list
+let itemsOwner = '';
+
 export async function fetchViolations() {
   if (!window.__TAURI_INTERNALS__ || !accountStore.loggedIn) {
     violationsState.items = [];
@@ -67,9 +70,11 @@ export async function fetchViolations() {
     }
     writeSeen(accountKey, new Set([...(previous ?? []), ...fingerprints]));
     violationsState.items = items;
+    itemsOwner = accountKey;
   } catch (err) {
     console.error('failed to fetch violations:', err);
-    violationsState.items = [];
+    // a network hiccup must not take down the banner of a punishment; another account's list still goes
+    if (itemsOwner !== accountKey) violationsState.items = [];
   } finally {
     violationsState.loading = false;
     violationsState.loaded = true;

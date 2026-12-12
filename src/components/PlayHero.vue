@@ -38,15 +38,67 @@ const heroTitles = [
   'Сегодня точно будет весело',
   'Пушистый день начинается',
   'Новый день, новые лапки',
+  'Друзья уже копают',
+  'Алмазы сами не найдутся',
+  'Пора проверить ферму',
+  'Печка топится, заходи',
+  'Есть что показать?',
+  'Заходи, пока светло',
+  'Ты где пропадал?',
+  'Дом сам не построится',
+  'Заходи, расскажешь',
+  'Пять минут и спать',
+  'Какие планы на кубики?',
+  'Заходи, не стесняйся',
+  'Мир большой, пошли гулять',
+  'Мяу значит заходи',
+  'Факелы взял?',
+  'Уши торчком, заходим',
+  'Место у костра свободно',
 ];
 
 // and some for the time of the day, picked about every other time
 const timeTitles = {
-  morning: ['Доброе утро, пушистик!', 'Утро начинается с игры', 'Кофе, лапки, Minecraft'],
-  day: ['Хороший день для стройки', 'День в самом разгаре'],
-  evening: ['Добрый вечер, лапки!', 'Вечерний заход?'],
-  night: ['Не спится? Заходи!', 'Сова, это ты? Заходи!', 'Ночная смена в игре'],
+  morning: ['Доброе утро, пушистик!', 'Утро начинается с игры', 'Кофе, лапки, Minecraft', 'Зевни и заходи', 'Ранняя пташка, заходи'],
+  day: ['Хороший день для стройки', 'День в самом разгаре', 'Перерыв на шахту?', 'Солнце высоко, копаем'],
+  evening: ['Добрый вечер, лапки!', 'Вечерний заход?', 'Пора к костру', 'Встретим закат на крыше?', 'Фонари зажглись'],
+  night: ['Не спится? Заходи!', 'Сова, это ты? Заходи!', 'Ночная смена в игре', 'Ещё один блок и спать', 'Фонарики уже горят', 'Тсс, все спят, а мы нет', 'Луна вышла, и ты выходи'],
 };
+
+// by the date of the computer; [month, day], both ends included
+const eventTitles = [
+  { from: [12, 15], to: [1, 10], titles: ['Пахнет мандаринами', 'Снежки уже слеплены'] },
+  { from: [12, 15], to: [12, 31], titles: ['С наступающим, пушистик!'] },
+  { from: [1, 1], to: [1, 10], titles: ['С Новым годом, пушистик!'] },
+  { from: [2, 14], to: [2, 14], titles: ['Кому подаришь мак?'] },
+  { from: [2, 25], to: [2, 25], titles: ['С днём рождения, сервер!'] }, // the server started on 25 February
+  { from: [3, 1], to: [3, 10], titles: ['Весна пришла, пора копать'] },
+  { from: [3, 8], to: [3, 8], titles: ['Нарвём одуванчиков?'] },
+  { from: [4, 1], to: [4, 1], titles: ['Крипер в подарок'] },
+  { from: [6, 1], to: [6, 7], titles: ['Лето, лапки, стройка'] },
+  { from: [6, 1], to: [8, 30], titles: ['Время каникул'] },
+  { from: [8, 25], to: [8, 30], titles: ['Лето ещё не закончилось'] },
+  { from: [8, 31], to: [8, 31], titles: ['Последний день лета…'] },
+  { from: [9, 1], to: [9, 7], titles: ['Снова в школу? Не сейчас'] },
+  { from: [10, 1], to: [10, 31], titles: ['Листья падают, строим'] },
+  { from: [10, 25], to: [11, 1], titles: ['Тыквы уже вырезаны', 'Страшно? Заходи!'] },
+  { from: [12, 1], to: [12, 10], titles: ['Первый снег, заходи!'] },
+  { from: [12, 31], to: [12, 31], titles: ['С праздником, мяу'] },
+];
+
+const weekendTitles = ['Выходные, лапки, стройка'];
+
+function titlesForDate(date) {
+  const today = (date.getMonth() + 1) * 100 + date.getDate();
+  return eventTitles
+    .filter(({ from, to }) => {
+      const start = from[0] * 100 + from[1];
+      const end = to[0] * 100 + to[1];
+      // start > end: the range goes over the new year
+      return start <= end ? today >= start && today <= end : today >= start || today <= end;
+    })
+    .flatMap((event) => event.titles);
+}
 
 function titlesForNow(hour) {
   if (hour >= 5 && hour < 11) return timeTitles.morning;
@@ -57,10 +109,14 @@ function titlesForNow(hour) {
 
 let previousHeroTitle = '';
 
-function chooseHeroTitle(hour = new Date().getHours(), random = Math.random) {
-  const pool = random() < 0.4 ? titlesForNow(hour) : heroTitles;
+function chooseHeroTitle(now = new Date(), random = Math.random) {
+  const holiday = titlesForDate(now);
+  if (now.getDay() === 0 || now.getDay() === 6) holiday.push(...weekendTitles);
+  const pool = holiday.length && random() < 0.35 ? holiday : random() < 0.4 ? titlesForNow(now.getHours()) : heroTitles;
   const available = pool.filter((title) => title !== previousHeroTitle);
-  previousHeroTitle = available[Math.floor(random() * available.length)];
+  // a pool of one title, just shown, would leave nothing: a general one is taken then
+  const list = available.length ? available : heroTitles;
+  previousHeroTitle = list[Math.floor(random() * list.length)];
   return previousHeroTitle;
 }
 </script>
@@ -75,12 +131,11 @@ import { modsState } from '../store/mods.js';
 import { startProviderStatusWatcher } from '../store/providerStatus.js';
 import { profileView, onlineState, loadOnlinePlayers } from '../store/profile.js';
 import ProviderBanner from './ProviderBanner.vue';
+import { PHOTOS } from '../store/photos.js';
 
 const emit = defineEmits(['navigate']);
 
-const bannerImages = Object.entries(import.meta.glob('../assets/banner*.jpg', { eager: true, query: '?url', import: 'default' }))
-  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-  .map(([, imageUrl]) => imageUrl);
+const bannerImages = PHOTOS.map((picture) => picture.src);
 const currentBanner = ref(0);
 let bannerTimer;
 const VALID_NICKNAME = /^[A-Za-z0-9_]{1,16}$/;

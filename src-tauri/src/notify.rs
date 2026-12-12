@@ -128,7 +128,7 @@ pub async fn show_news_toast(app: AppHandle, id: String, title: String, body: St
     }
 }
 
-/// A generic launcher notification for newly issued punishments and other account events.
+/// A system notification for account events, such as a new punishment
 #[tauri::command]
 pub async fn show_launcher_notification(app: AppHandle, title: String, body: String, force: Option<bool>) -> Result<(), String> {
     if muted(&app, force) {

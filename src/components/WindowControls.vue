@@ -142,7 +142,7 @@ defineExpose({ minimize, toggleMaximize, close });
   color: var(--text-faint);
 }
 
-/* Above the login overlay (z-index 120), so the window can still be minimized or closed mid-login */
+/* Above the dimming of a login (z-index 120), so the window can still be minimized or closed */
 .controls {
   position: relative;
   z-index: 130;

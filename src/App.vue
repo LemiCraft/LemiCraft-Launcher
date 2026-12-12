@@ -14,7 +14,6 @@ import ProgressToast from './components/ProgressToast.vue';
 import NotificationStack from './components/NotificationStack.vue';
 import UpdateModal from './components/UpdateModal.vue';
 import ConfirmDialog from './components/ConfirmDialog.vue';
-import LoginOverlay from './components/LoginOverlay.vue';
 import { accountStore, refreshAccount } from './store/account.js';
 import { clearProfile, profileView } from './store/profile.js';
 import { startInstallListeners } from './store/installProgress.js';
@@ -134,6 +133,9 @@ onMounted(async () => {
       if (postLoginWelcome.value) return;
       scheduleTour();
     });
+    watch(() => accountStore.guest, (guest) => {
+      if (guest) scheduleTour();
+    });
     watch(postLoginWelcome, (showing, wasShowing) => {
       if (wasShowing && !showing && accountStore.loggedIn) scheduleTour();
     });
@@ -159,12 +161,9 @@ onMounted(async () => {
     </div>
 
     <div v-else class="shell" :class="{ maximized: isMaximized, closing: isClosing }">
-      <WelcomeFlow
-        v-if="accountStore.checking || !accountStore.loggedIn || postLoginWelcome"
-        @update:maximized="isMaximized = $event"
-        @closing="isClosing = true"
-      />
-      <template v-else>
+      <!-- always mounted, so that it can fade out -->
+      <WelcomeFlow @update:maximized="isMaximized = $event" @closing="isClosing = true" />
+      <template v-if="!accountStore.checking && (accountStore.loggedIn || accountStore.guest)">
         <AppSidebar
           :active="active"
           :maximized="isMaximized"
@@ -187,16 +186,16 @@ onMounted(async () => {
             </Transition>
           </main>
         </div>
-        <ProgressToast />
-        <NotificationStack />
-        <UpdateModal />
-        <ConfirmDialog />
-        <LoginOverlay />
         <TourOverlay @navigate="active = $event" />
         <Transition name="dim">
           <div v-if="skinsState.elybyLoginPending" class="login-dim"></div>
         </Transition>
       </template>
+      <!-- also over the welcome screen: an update must be installable without an account -->
+      <ProgressToast />
+      <NotificationStack />
+      <UpdateModal />
+      <ConfirmDialog />
     </div>
   </template>
 </template>

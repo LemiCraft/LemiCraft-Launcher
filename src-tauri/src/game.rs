@@ -29,11 +29,6 @@ fn current_log_path() -> PathBuf {
 }
 
 #[tauri::command]
-pub fn read_current_log() -> String {
-    std::fs::read_to_string(current_log_path()).unwrap_or_default()
-}
-
-#[tauri::command]
 pub async fn move_game_files(from: String, to: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let from = PathBuf::from(from);
