@@ -35,9 +35,6 @@ const heroTitles = [
   'Что построим сегодня?',
   'Кого сегодня встретим?',
   'Пойдём что-нибудь построим',
-  'Как насчёт приключения?',
-  'Пора за приключениями!',
-  'Тут пахнет приключениями',
   'Сегодня точно будет весело',
   'Пушистый день начинается',
   'Новый день, новые лапки',
@@ -47,7 +44,7 @@ const heroTitles = [
 const timeTitles = {
   morning: ['Доброе утро, пушистик!', 'Утро начинается с игры', 'Кофе, лапки, Minecraft'],
   day: ['Хороший день для стройки', 'День в самом разгаре'],
-  evening: ['Добрый вечер, лапки!', 'Вечер для приключений?', 'Вечерний заход?'],
+  evening: ['Добрый вечер, лапки!', 'Вечерний заход?'],
   night: ['Не спится? Заходи!', 'Сова, это ты? Заходи!', 'Ночная смена в игре'],
 };
 
@@ -69,6 +66,7 @@ function chooseHeroTitle(hour = new Date().getHours(), random = Math.random) {
 </script>
 
 <script setup>
+import { API } from '../config.js';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { accountStore } from '../store/account.js';
 import { serverStatus, startServerStatusPolling, recheckServerStatus } from '../store/serverStatus.js';
@@ -153,7 +151,7 @@ function openPlayer(name) {
 onUnmounted(() => clearTimeout(onlineCloseTimer));
 
 function playerAvatarUrl(player) {
-  return `https://lemicraft.ru/api/avatar/${encodeURIComponent(player.name)}?size=64`;
+  return `${API}/avatar/${encodeURIComponent(player.name)}?size=64`;
 }
 
 // the next image is decoded first, so the cross-fade never shows an empty card
@@ -187,11 +185,10 @@ onUnmounted(() => {
 
 <template>
   <div class="hero">
-    <div class="hero-glow"></div>
     <ProviderBanner />
 
     <div class="hero-main">
-      <span class="eyebrow" :class="{ pending: !serverStatus.loaded, offline: serverStatus.loaded && !serverStatus.online }">
+      <span class="eyebrow" :class="{ pending: !serverStatus.loaded }">
         <span class="dot" :class="{ off: serverStatus.loaded && !serverStatus.online }"></span>
         {{ !serverStatus.loaded ? 'Проверка сервера...' : serverStatus.online ? 'Сервер онлайн' : 'Сервер офлайн' }}
       </span>
@@ -338,17 +335,6 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
-.hero-glow {
-  position: absolute;
-  top: -60%;
-  right: -10%;
-  width: 480px;
-  height: 480px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%);
-  pointer-events: none;
-  z-index: 0;
-}
-
 .hero-main {
   position: relative;
   z-index: 1;
@@ -362,11 +348,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  color: #9df0b1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
 }
 .dot {
   width: 7px;
@@ -379,7 +363,6 @@ onUnmounted(() => {
   background: var(--bad);
   box-shadow: 0 0 0 3px var(--bad-soft);
 }
-.eyebrow.offline { color: #ffb4b4; }
 .eyebrow.pending { color: var(--text-faint); }
 .eyebrow.pending .dot {
   background: var(--text-faint);
@@ -453,30 +436,6 @@ h1 {
   }
 }
 
-/* a slow glow while the game is ready; opacity only, so that it stays cheap */
-.play-btn::before {
-  content: '';
-  position: absolute;
-  inset: -10px -14px;
-  z-index: -1;
-  border-radius: 22px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 50%, transparent), transparent 75%);
-  opacity: 0.35;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .play-btn:not(:disabled)::before {
-    animation: play-glow 3.2s ease-in-out infinite;
-  }
-}
-.play-btn:disabled::before {
-  display: none;
-}
-@keyframes play-glow {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.7; }
-}
-
 .play-btn.running {
   background: var(--surface-2);
   color: var(--text-muted);
@@ -538,9 +497,6 @@ h1 {
   animation: spin 0.7s linear infinite;
 }
 .online-chip {
-  color: #a8f0b8;
-  background: rgba(34, 139, 70, 0.22);
-  border-color: rgba(109, 226, 139, 0.34);
   font-weight: 650;
 }
 .online-chip {
@@ -550,8 +506,8 @@ h1 {
 }
 .online-chip:hover,
 .online-chip[aria-expanded='true'] {
-  background: rgba(34, 139, 70, 0.34);
-  border-color: rgba(109, 226, 139, 0.55);
+  background: rgba(0, 0, 0, 0.58);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 .online-wrap {
   position: relative;
@@ -584,11 +540,9 @@ h1 {
 }
 .online-pop-head {
   padding: 0 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
 }
 .online-pop-list {
   display: grid;

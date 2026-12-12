@@ -1,4 +1,5 @@
 <script setup>
+import { useDialog } from '../composables/useDialog.js';
 import SkinFace from './SkinFace.vue';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { accountStore } from '../store/account.js';
@@ -37,6 +38,9 @@ const uploadError = ref('');
 const connectingElyby = ref(false);
 const busySkinId = ref(null);
 const dragOver = ref(false);
+const uploadDialogEl = ref(null);
+useDialog(uploadDialogEl, computed(() => uploadModalOpen.value), () => (uploadModalOpen.value = false));
+
 const refreshing = ref(false);
 
 const scrollEl = ref(null);
@@ -149,7 +153,7 @@ async function useFile(file) {
   const validSize = (width === 64 && height === 64) || (width === 64 && height === 32);
   if (!validSize) {
     URL.revokeObjectURL(url);
-    uploadError.value = `Неверные размеры изображения: ${width}x${height} — требуется 64x64 или 64x32`;
+    uploadError.value = `Неверные размеры изображения: ${width}x${height}, нужно 64x64 или 64x32`;
     return;
   }
 
@@ -290,7 +294,7 @@ async function onConfirmElybyLogin() {
 
     <div v-else-if="needsElybyLogin" key="gate" class="elyby-gate">
       <p class="gate-title">У ely.by нет собственного API для скинов</p>
-      <p class="gate-text">Управление скинами возможно только через сессию сайта ely.by — войдите один раз во встроенном окне, оно закроется само, как только вы войдёте</p>
+      <p class="gate-text">Управление скинами возможно только через сессию сайта ely.by. Войдите один раз во встроенном окне, оно закроется само, как только вы войдёте</p>
       <div class="gate-actions">
         <button class="pick-btn" :disabled="skinsState.elybyLoginPending" @click="onConnectElyby">
           {{ skinsState.elybyLoginPending ? 'Ожидание входа...' : 'Управлять на ely.by' }}
@@ -365,8 +369,9 @@ async function onConfirmElybyLogin() {
 
     <Transition name="modal">
       <div v-if="uploadModalOpen" class="overlay" @click.self="uploadModalOpen = false">
-        <div class="upload-modal">
-          <h2>Загрузить скин</h2>
+        <div ref="uploadDialogEl" class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+          <button class="dialog-close" aria-label="Закрыть" @click="uploadModalOpen = false"><svg viewBox="0 0 10 10" width="11" height="11" aria-hidden="true"><path d="M0.5 0.5 9.5 9.5M9.5 0.5 0.5 9.5" stroke="currentColor" stroke-width="1.3" /></svg></button>
+          <h2 id="upload-title">Загрузить скин</h2>
 
           <div
             class="upload-drop"
@@ -382,13 +387,13 @@ async function onConfirmElybyLogin() {
           </div>
           <input ref="fileInput" type="file" accept="image/png" class="hidden-input" @change="onFileChosen" />
 
-          <label class="field-label">Название</label>
-          <input v-model="uploadName" type="text" class="name-input" placeholder="Название скина" spellcheck="false" />
+          <label class="field-label" for="upload-name">Название</label>
+          <input id="upload-name" v-model="uploadName" type="text" class="name-input" placeholder="Название скина" spellcheck="false" />
 
-          <label class="field-label">Модель</label>
-          <div class="model-toggle">
-            <span :class="{ active: uploadModel === 'steve' }" @click="uploadModel = 'steve'">Steve</span>
-            <span :class="{ active: uploadModel === 'alex' }" @click="uploadModel = 'alex'">Alex</span>
+          <span class="field-label" id="upload-model-label">Модель</span>
+          <div class="model-toggle" role="group" aria-labelledby="upload-model-label">
+            <button type="button" :class="{ active: uploadModel === 'steve' }" :aria-pressed="uploadModel === 'steve'" @click="uploadModel = 'steve'">Steve</button>
+            <button type="button" :class="{ active: uploadModel === 'alex' }" :aria-pressed="uploadModel === 'alex'" @click="uploadModel = 'alex'">Alex</button>
           </div>
 
           <p v-if="uploadError" class="error-text">{{ uploadError }}</p>
@@ -481,7 +486,6 @@ async function onConfirmElybyLogin() {
 .empty-library {
   padding: 36px 20px 32px;
   border-color: rgba(255, 255, 255, 0.14);
-  background: radial-gradient(ellipse at 50% 0%, var(--accent-soft), transparent 70%);
 }
 .empty-library h3 {
   margin: 12px 0 4px;
@@ -804,6 +808,7 @@ async function onConfirmElybyLogin() {
 }
 
 .upload-modal {
+  position: relative;
   width: min(360px, 88vw);
   display: flex;
   flex-direction: column;
@@ -815,18 +820,17 @@ async function onConfirmElybyLogin() {
   box-shadow: var(--shadow-pop);
 }
 
-.modal-enter-active .upload-modal,
-.modal-leave-active .upload-modal {
-  transition: opacity 0.15s ease, transform 0.15s ease;
+.modal-enter-active .upload-modal {
+  transition: transform var(--d-base) var(--ease-out);
 }
-.modal-enter-from .upload-modal,
-.modal-leave-to .upload-modal {
-  opacity: 0;
-  transform: scale(0.96) translateY(6px);
+.modal-enter-from .upload-modal {
+  transform: translateY(8px) scale(0.98);
 }
-.modal-enter-active,
+.modal-enter-active {
+  transition: opacity var(--d-base) var(--ease-out);
+}
 .modal-leave-active {
-  transition: opacity 0.15s ease;
+  transition: opacity var(--d-fast) ease;
 }
 .modal-enter-from,
 .modal-leave-to {
@@ -834,8 +838,9 @@ async function onConfirmElybyLogin() {
 }
 
 .upload-modal h2 {
+  padding-right: 28px;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   margin-bottom: 6px;
 }
@@ -881,11 +886,9 @@ async function onConfirmElybyLogin() {
 }
 
 .field-label {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
   margin-top: 6px;
 }
 
@@ -908,18 +911,20 @@ async function onConfirmElybyLogin() {
   background: var(--surface-2);
   align-self: flex-start;
 }
-.model-toggle span {
+.model-toggle button {
   padding: 6px 14px;
+  border: none;
   border-radius: 6px;
+  background: transparent;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.model-toggle span.active {
-  background: var(--accent);
-  color: var(--accent-text-on);
+.model-toggle button.active {
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .modal-actions {

@@ -1,14 +1,30 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useDialog } from '../composables/useDialog.js';
 import { updateState, startUpdateDownload, dismissUpdate, openUpdatePage } from '../store/update.js';
 import { formatFileSize } from '../utils/format.js';
+
+const dialogEl = ref(null);
+// a required update cannot be put off, and a running download is not interrupted by a key
+useDialog(dialogEl, computed(() => updateState.available), () => {
+  if (!updateState.info?.is_required && !updateState.downloading) dismissUpdate();
+});
+
+const currentVersion = ref('');
+onMounted(async () => {
+  if (!window.__TAURI_INTERNALS__) return;
+  try {
+    const { getVersion } = await import('@tauri-apps/api/app');
+    currentVersion.value = await getVersion();
+  } catch {}
+});
 
 const releaseDate = computed(() => {
   const raw = updateState.info?.release_date;
   if (!raw) return '';
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' });
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 });
 
 const progressText = computed(() => {
@@ -27,11 +43,12 @@ const indeterminate = computed(() => updateState.installing || updateState.perce
 <template>
   <Transition name="modal">
     <div v-if="updateState.available" class="overlay" @click.self="dismissUpdate">
-      <div class="update-modal">
+      <div ref="dialogEl" class="update-modal" role="dialog" aria-modal="true" aria-labelledby="update-title">
+        <button v-if="!updateState.info?.is_required" class="dialog-close" aria-label="Закрыть" :disabled="updateState.downloading" @click="dismissUpdate"><svg viewBox="0 0 10 10" width="11" height="11" aria-hidden="true"><path d="M0.5 0.5 9.5 9.5M9.5 0.5 0.5 9.5" stroke="currentColor" stroke-width="1.3" /></svg></button>
         <span v-if="updateState.info?.is_required" class="required-badge">Обязательное обновление</span>
 
-        <h2>Доступно обновление</h2>
-        <p class="version-line mono">{{ updateState.info?.version ? `→ ${updateState.info.version}` : '' }}</p>
+        <h2 id="update-title">Доступно обновление</h2>
+        <p class="version-line mono">{{ updateState.info?.version ? (currentVersion ? `${currentVersion} → ${updateState.info.version}` : updateState.info.version) : '' }}</p>
 
         <div class="meta-row">
           <span v-if="updateState.info?.file_size">{{ formatFileSize(updateState.info.file_size) }}</span>
@@ -101,12 +118,13 @@ const indeterminate = computed(() => updateState.installing || updateState.perce
 
 .update-modal h2 {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
+  padding-right: 28px;
   color: var(--text);
 }
 
 .version-line {
-  color: var(--accent);
+  color: var(--text-muted);
   font-size: 14px;
   font-weight: 600;
 }
@@ -214,13 +232,21 @@ const indeterminate = computed(() => updateState.installing || updateState.perce
   cursor: default;
 }
 
-.modal-enter-active,
+.modal-enter-active {
+  transition: opacity var(--d-base) var(--ease-out);
+}
 .modal-leave-active {
-  transition: opacity 0.15s ease;
+  transition: opacity var(--d-fast) ease;
 }
 .modal-enter-from,
 .modal-leave-to {
   opacity: 0;
+}
+.modal-enter-active .update-modal {
+  transition: transform var(--d-base) var(--ease-out);
+}
+.modal-enter-from .update-modal {
+  transform: translateY(8px) scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -99,7 +99,7 @@ async function pickGameDir() {
   const fromDir = gameDir.value || defaultGameDir.value;
   const choice = await showConfirmDialog({
     title: 'Перенести файлы игры?',
-    message: 'Перенести уже установленные файлы игры (версии, библиотеки, ресурсы) в новую папку? Если отказаться - при следующем запуске они скачаются заново',
+    message: 'Перенести уже установленные файлы игры (версии, библиотеки, ресурсы) в новую папку? Если отказаться, при следующем запуске они скачаются заново',
     buttons: [
       { label: 'Да', value: 'move', variant: 'primary' },
       { label: 'Нет', value: 'skip', variant: 'ghost' },
@@ -739,7 +739,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 640px;
+  max-width: 760px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -786,7 +786,7 @@ onUnmounted(() => {
 }
 
 .group {
-  max-width: 640px;
+  max-width: 760px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -794,11 +794,9 @@ onUnmounted(() => {
 }
 
 .group h2 {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
   padding: 14px 0 6px;
 }
 

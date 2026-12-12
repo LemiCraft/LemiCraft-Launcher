@@ -1,6 +1,7 @@
 <script setup>
 import { proxiedImageOnError } from '../utils/imageFallback.js';
 import { computed, nextTick, onMounted, ref } from 'vue';
+import { useDialog } from '../composables/useDialog.js';
 import { parseBlocks, parseInline, replaceDiscordTimestamps } from '../utils/newsMarkdown.js';
 import { pushNotification } from '../store/notifications.js';
 import InlineTokens from './InlineTokens.vue';
@@ -9,6 +10,9 @@ const props = defineProps({
   item: { type: Object, required: true },
 });
 const emit = defineEmits(['close']);
+
+const dialogEl = ref(null);
+useDialog(dialogEl, ref(true), () => emit('close'));
 
 const scrollEl = ref(null);
 const topFaded = ref(false);
@@ -55,7 +59,7 @@ async function openExternal(target) {
 
 <template>
   <div class="overlay" @click.self="emit('close')">
-    <div class="modal">
+    <div ref="dialogEl" class="modal" role="dialog" aria-modal="true" aria-label="Новость">
       <div class="fade fade-top" :class="{ show: topFaded }"></div>
 
       <div class="modal-scroll" ref="scrollEl" @scroll="onScroll">
@@ -246,13 +250,11 @@ async function openExternal(target) {
 }
 
 .tag {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 6px;
 }
 .tag[data-tag='Сервер'] { color: var(--gold); background: var(--gold-soft); }
@@ -267,7 +269,7 @@ async function openExternal(target) {
 
 .body h1 {
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text);
   line-height: 1.3;
   margin-bottom: 16px;

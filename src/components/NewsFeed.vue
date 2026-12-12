@@ -508,13 +508,12 @@ onBeforeUnmount(() => clearInterval(checkTimer));
 }
 .fresh {
   flex-shrink: 0;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-text-on);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
 }
 /* the date is the foot of the card, so the name has the whole line */
 .news-card {
@@ -541,31 +540,17 @@ onBeforeUnmount(() => clearInterval(checkTimer));
 }
 
 .tag {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 6px;
 }
-.tag[data-tag='Сервер'] {
-  color: var(--gold);
-  background: var(--gold-soft);
-}
-.tag[data-tag='Комьюнити'] {
-  color: var(--good);
-  background: var(--good-soft);
-}
-.tag[data-tag='Объявление'] {
-  color: var(--info);
-  background: var(--info-soft);
-}
-.tag[data-tag='Ивент'] {
-  color: var(--event);
-  background: var(--event-soft);
-}
+.tag[data-tag='Сервер'] { color: var(--gold); background: var(--gold-soft); }
+.tag[data-tag='Комьюнити'] { color: var(--good); background: var(--good-soft); }
+.tag[data-tag='Объявление'] { color: var(--info); background: var(--info-soft); }
+.tag[data-tag='Ивент'] { color: var(--event); background: var(--event-soft); }
 
 .date {
   font-size: 12px;

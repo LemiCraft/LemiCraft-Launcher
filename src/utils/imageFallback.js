@@ -1,4 +1,6 @@
-const PROXY = 'https://lemicraft.ru/api/proxy/image?url=';
+import { API } from '../config.js';
+
+const PROXY = `${API}/proxy/image?url=`;
 
 // A picture of Discord that a provider does not let through is asked once again through the site
 export function proxiedImageOnError(event) {

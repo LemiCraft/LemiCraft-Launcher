@@ -136,9 +136,7 @@ const progressKnown = computed(() => entryPoints.progress.total > 0);
       <div v-if="open" class="overlay" @click.self="close()">
         <div ref="dialogEl" class="entry-modal" :class="{ shaking }" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
           <div class="progress" :class="{ on: entryPoints.checking, known: entryPoints.checking && progressKnown }" :style="progressStyle"></div>
-          <button class="close-btn" aria-label="Закрыть" @click="close(true)">
-            <svg viewBox="0 0 10 10" width="11" height="11"><path d="M0.5 0.5 9.5 9.5M9.5 0.5 0.5 9.5" stroke="currentColor" stroke-width="1.3" /></svg>
-          </button>
+          <button class="dialog-close" aria-label="Закрыть" @click="close(true)"><svg viewBox="0 0 10 10" width="11" height="11" aria-hidden="true"><path d="M0.5 0.5 9.5 9.5M9.5 0.5 0.5 9.5" stroke="currentColor" stroke-width="1.3" /></svg></button>
           <h2 id="entry-modal-title">Подбор подключения</h2>
           <p class="lead">Как быстро и стабильно отвечает сервер напрямую и через другие страны. Это только подсказка: игра по-прежнему подключается как раньше</p>
 
@@ -236,6 +234,7 @@ const progressKnown = computed(() => entryPoints.progress.total > 0);
   position: relative;
   overflow: hidden;
   width: min(600px, 92vw);
+  max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -248,7 +247,7 @@ const progressKnown = computed(() => entryPoints.progress.total > 0);
 
 h2 {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text);
   padding-right: 24px;
 }
@@ -328,6 +327,8 @@ h2 {
   display: flex;
   flex-direction: column;
   margin-top: 2px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .point {
@@ -399,8 +400,8 @@ h2 {
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--surface-hover);
+  color: var(--text-muted);
   font-size: 11px;
   font-weight: 600;
 }
@@ -561,26 +562,6 @@ h2 {
   70% { transform: translateX(-3px); }
 }
 
-.close-btn {
-  position: absolute;
-  top: 13px;
-  right: 13px;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  color: var(--text-faint);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.close-btn:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
 
 /* texts and numbers that change are cross-faded */
 .swap-enter-active,

@@ -1,4 +1,5 @@
 <script setup>
+import { API, SITE } from '../config.js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import {
   modsState,
@@ -63,7 +64,7 @@ function conflictingNames(entry) {
 }
 
 function iconUrl(entry) {
-  return `https://lemicraft.ru/api/mod-icon/${entry.modrinthId}`;
+  return `${API}/mod-icon/${entry.modrinthId}`;
 }
 
 function modrinthUrl(entry) {
@@ -87,8 +88,8 @@ async function onToggleCard(entry) {
 
   if (isInstalled(entry) && isPackOnly(entry.id)) {
     const msg = modsState.installedImportModIds.includes(entry.id)
-      ? 'Этот мод входит в импортированный набор — уберите его целиком ниже'
-      : 'Этот мод входит в сборку LemiSborka — уберите всю сборку целиком в её карточке выше';
+      ? 'Этот мод входит в импортированный набор: уберите набор целиком ниже'
+      : 'Этот мод входит в сборку LemiSborka: уберите всю сборку в её карточке выше';
     pushNotification(msg, 'error');
     return;
   }
@@ -359,7 +360,7 @@ watch(
     <div class="head">
       <div>
         <h1>Моды</h1>
-        <p class="sub">Опциональные клиентские моды — сервер работает и без них</p>
+        <p class="sub">Опциональные клиентские моды: сервер работает и без них</p>
       </div>
       <button class="refresh" :disabled="refreshing || modsState.loading" @click="onRefresh">
         <svg :class="{ spinning: refreshing || modsState.loading }" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 4a8 8 0 1 0 7.75 6h-2.08A6 6 0 1 1 12 6V2l5 4-5 4V6Z"/></svg>
@@ -408,7 +409,7 @@ watch(
         <section class="import-card">
           <div class="import-card-head">
             <span class="section-title">Импорт сборки</span>
-            <button class="site-link" @click="openExternal('https://lemicraft.ru/mods')">Составить сборку на сайте <span aria-hidden="true">↗</span></button>
+            <button class="site-link" @click="openExternal(`${SITE}/mods`)">Составить сборку на сайте <span aria-hidden="true">↗</span></button>
           </div>
           <div class="import-row">
             <input v-model="importCode" type="text" placeholder="Код сборки" spellcheck="false" @keyup.enter="onCheckCode" />
@@ -769,11 +770,9 @@ watch(
 }
 .section-title {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-faint);
+  color: var(--text);
   margin-bottom: 10px;
 }
 
@@ -955,11 +954,9 @@ watch(
   border-top: 1px solid var(--border);
 }
 .mrpack-label {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 .mrpack-preview {
   margin-top: 12px;

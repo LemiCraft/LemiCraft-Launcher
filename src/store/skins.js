@@ -159,7 +159,7 @@ export async function applySkin(skin) {
   const ok = isElyBy()
     ? await invoke('wear_elyby_skin', { skinId: skin.elybyId })
     : await invoke('apply_current_account_skin', { skinId: skin.id });
-  if (!ok) throw new Error('Сайт не подтвердил смену скина — попробуйте ещё раз');
+  if (!ok) throw new Error('Сайт не подтвердил смену скина, попробуйте ещё раз');
   await loadSkins({ force: true });
   await refreshAccount();
 }
@@ -169,7 +169,7 @@ export async function deleteSkin(skin) {
   const ok = isElyBy()
     ? await invoke('delete_elyby_skin', { skinId: skin.elybyId })
     : await invoke('delete_current_account_skin', { skinId: skin.id });
-  if (!ok) throw new Error('Сайт не подтвердил удаление скина — попробуйте ещё раз');
+  if (!ok) throw new Error('Сайт не подтвердил удаление скина, попробуйте ещё раз');
   await loadSkins({ force: true });
 }
 

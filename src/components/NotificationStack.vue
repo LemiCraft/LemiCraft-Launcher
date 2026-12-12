@@ -13,11 +13,11 @@ async function copy(n) {
 </script>
 
 <template>
-  <div class="notif-stack">
+  <div class="notif-stack" role="status" aria-live="polite">
     <TransitionGroup name="notif">
       <div v-for="n in notifications" :key="n.id" class="notif" :class="n.kind" @click="dismissNotification(n.id)">
         <svg v-if="n.kind === 'success'" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>
-        <svg v-else-if="n.kind === 'error'" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2 1 21h22L12 2Zm0 6 1 7h-2l1-7Zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"/></svg>
+        <svg v-else-if="n.kind === 'error'" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.3 12.9-1.4 1.4-2.9-2.9-2.9 2.9-1.4-1.4 2.9-2.9-2.9-2.9 1.4-1.4 2.9 2.9 2.9-2.9 1.4 1.4-2.9 2.9 2.9 2.9Z"/></svg>
         <svg v-else-if="n.kind === 'warn'" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2 1 21h22L12 2Zm0 6 1 7h-2l1-7Zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"/></svg>
         <span class="notif-text">{{ n.text }}</span>
         <button v-if="n.kind !== 'success'" type="button" class="notif-copy" :title="copied[n.id] ? 'Скопировано' : 'Скопировать текст'" :aria-label="copied[n.id] ? 'Текст скопирован' : 'Скопировать текст'" @click.stop="copy(n)">

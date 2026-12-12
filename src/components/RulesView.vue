@@ -40,7 +40,7 @@ watch(
   <div class="rules">
     <div class="head">
       <h1>Правила сервера</h1>
-      <p class="sub">Распространяются на все площадки проекта — сервер, Discord и другие ресурсы LemiCraft</p>
+      <p class="sub">Распространяются на все площадки проекта: сервер, Discord и другие ресурсы LemiCraft</p>
     </div>
 
     <div class="rules-scroll-wrap">
@@ -86,7 +86,7 @@ watch(
 
 .head h1 {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text);
 }
 
@@ -146,7 +146,7 @@ watch(
   transition: background-color 0.6s ease;
 }
 .rule-item.highlighted {
-  background: var(--accent-soft);
+  background: var(--surface-2);
 }
 
 .anchor-mark {

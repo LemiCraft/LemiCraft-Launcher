@@ -5,6 +5,7 @@ import AppSidebar from './components/AppSidebar.vue';
 import HomeView from './components/HomeView.vue';
 import SkinsView from './components/SkinsView.vue';
 import ModsView from './components/ModsView.vue';
+import MapView from './components/MapView.vue';
 import LogsView from './components/LogsView.vue';
 import SettingsView from './components/SettingsView.vue';
 import RulesView from './components/RulesView.vue';
@@ -39,6 +40,7 @@ const DISCORD_PAGE_LABELS = {
   home: 'Читает новости',
   skins: 'Настраивает скин',
   mods: 'Управляет модами',
+  map: 'Смотрит карту сервера',
   rules: 'Читает правила',
   settings: 'В настройках',
   profile: 'Смотрит профиль',
@@ -150,6 +152,7 @@ onMounted(async () => {
             <HomeView v-if="active === 'home'" key="home" @navigate="active = $event" />
             <SkinsView v-else-if="active === 'skins'" key="skins" />
             <ModsView v-else-if="active === 'mods'" key="mods" />
+            <MapView v-else-if="active === 'map'" key="map" />
             <RulesView v-else-if="active === 'rules'" key="rules" />
             <SettingsView v-else-if="active === 'settings'" key="settings" />
             <ProfileView v-else-if="active === 'profile'" :key="`profile:${profileView.nick}`" :nick="profileView.nick" />

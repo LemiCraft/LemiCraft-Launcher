@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
 .spotlight {
   position: absolute;
   border-radius: 14px;
-  box-shadow: 0 0 0 100vmax rgba(6, 6, 9, 0.74), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 100vmax rgba(6, 6, 9, 0.74), 0 0 0 2px rgba(255, 255, 255, 0.14);
   transition: left 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
     width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
   pointer-events: none;
@@ -274,7 +274,6 @@ onBeforeUnmount(() => {
   height: 64px;
   margin-bottom: 14px;
   border-radius: 18px;
-  box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 .card.welcome h2 {
   font-size: 21px;
@@ -293,7 +292,7 @@ onBeforeUnmount(() => {
 .card h2 {
   margin-bottom: 6px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text);
 }
 .card p {

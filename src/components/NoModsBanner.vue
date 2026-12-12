@@ -46,7 +46,7 @@ function dismiss() {
         </button>
         <div class="banner-text">
           <strong>Играете без модов?</strong>
-          <p>На сервере есть голосовой чат PlasmaVoice и другие удобства — попробуйте нашу сборку для оптимизации и комфортной игры</p>
+          <p>На сервере есть голосовой чат PlasmaVoice. В нашей сборке он есть вместе с модами для оптимизации</p>
         </div>
         <button class="cta-btn" @click="goToMods">Перейти к модам</button>
       </div>
@@ -84,8 +84,8 @@ function dismiss() {
   align-items: center;
   gap: 16px;
   padding: 14px 40px 14px 18px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   position: relative;
 }

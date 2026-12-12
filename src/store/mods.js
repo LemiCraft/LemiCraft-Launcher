@@ -58,7 +58,7 @@ export async function startModsProgressListener() {
       showProgress('Распаковываю сборку...');
     } else if (p.total) {
       const name = modsState.catalog.find((m) => m.id === p.id)?.name || p.id;
-      showProgress(`${p.current}/${p.total} — ${name}`, Math.round((p.current / p.total) * 100));
+      showProgress(`${p.current}/${p.total}: ${name}`, Math.round((p.current / p.total) * 100));
     } else {
       showProgress('Применяю...');
     }

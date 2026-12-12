@@ -1,4 +1,5 @@
 <script setup>
+import { SITE } from '../config.js';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { accountStore } from '../store/account.js';
 import { profileState, loadProfile, onlineState } from '../store/profile.js';
@@ -8,7 +9,6 @@ import { formatAgo, formatCount, formatDate, formatDuration, formatLastLogin, fo
 import SkinViewer3D from './SkinViewer3D.vue';
 import CountValue from './CountValue.vue';
 
-const SITE = 'https://lemicraft.ru';
 
 const props = defineProps({
   // another player's nickname; empty for the signed-in player's own profile
@@ -98,15 +98,15 @@ watch(() => view.value.error, (error) => { if (error) lastError.value = error; }
 const errorView = computed(() => {
   const raw = lastError.value;
   if (raw.includes('белом списке')) {
-    return { title: 'Профиля пока нет', text: 'Этого аккаунта нет в белом списке сервера, поэтому профиль показать не из чего.', detail: '' };
+    return { title: 'Профиля пока нет', text: 'Этого аккаунта нет в белом списке сервера, профиль взять негде', detail: '' };
   }
   if (isOther.value && raw.includes('404')) {
-    return { title: 'Игрок не найден', text: 'Такого ника нет в списке сервера.', detail: '' };
+    return { title: 'Игрок не найден', text: 'Такого ника нет в списке сервера', detail: '' };
   }
   if (raw.includes('Слишком много')) {
-    return { title: 'Подождите немного', text: 'Профиль запрашивали слишком часто. Попробуйте через минуту.', detail: '' };
+    return { title: 'Подождите немного', text: 'Слишком много запросов профиля, попробуйте через минуту', detail: '' };
   }
-  return { title: 'Профиль не загрузился', text: 'Сайт сейчас не отвечает. Проверьте соединение и попробуйте снова.', detail: raw };
+  return { title: 'Профиль не загрузился', text: 'Сайт сейчас не отвечает. Проверьте соединение и попробуйте снова', detail: raw };
 });
 
 const skinReady = computed(() => !!skinUrl.value);
@@ -116,7 +116,7 @@ const roomForSkin = ref(true);
 let roomQuery = null;
 const onRoomChange = (event) => { roomForSkin.value = event.matches; };
 onMounted(() => {
-  roomQuery = window.matchMedia?.('(min-width: 1161px) and (min-height: 681px)') ?? null;
+  roomQuery = window.matchMedia?.('(min-width: 1270px) and (min-height: 681px)') ?? null;
   if (!roomQuery) return;
   roomForSkin.value = roomQuery.matches;
   roomQuery.addEventListener('change', onRoomChange);
@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 10px 10px 12px;
   border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse 70% 55% at 50% 58%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), var(--surface);
+  background: var(--surface);
   border: 1px solid var(--border);
 }
 .skin-stage {
@@ -575,11 +575,9 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--border);
 }
 .label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .roles {

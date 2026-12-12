@@ -78,7 +78,7 @@ export async function startInstallListeners() {
         // a guess at the cause is a sentence; without one the log itself is the answer
         const cause = event.payload?.diagnosis;
         if (cause) pushNotification(`${cause.title}. ${cause.hint}`, 'warn', 15000);
-        else pushNotification('Игра завершилась аварийно — открываю логи', 'warn');
+        else pushNotification('Игра завершилась аварийно, открываю логи', 'warn');
         await invoke('open_logs_window');
       }
     } catch {}

@@ -1,3 +1,5 @@
+import { API } from '../config.js';
+
 const DISCORD_TS_RE = /<t:(\d+)(?::([tTdDfFRsS]))?>/g;
 // A role mention is "@<emoji><Role Name>"; a second capitalized word isn't swept in (it swallowed the next sentence's start)
 const MENTION_RE = /@(?:\p{Extended_Pictographic}\u{FE0F}?[^\s,.!?;:)(]*|[^\s,.!?;:)(]+)/gu;
@@ -223,7 +225,7 @@ function mentionRegexFor(mentions) {
 // Through the site's image proxy, like on the site: Discord's CDN is not reachable for everyone
 function emojiUrl(id) {
   const source = `https://cdn.discordapp.com/emojis/${id}.webp?size=48`;
-  return `https://lemicraft.ru/api/proxy/image?url=${encodeURIComponent(source)}`;
+  return `${API}/proxy/image?url=${encodeURIComponent(source)}`;
 }
 
 function tokenizeEmoji(text) {

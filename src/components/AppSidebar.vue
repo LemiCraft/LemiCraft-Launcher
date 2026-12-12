@@ -1,4 +1,5 @@
 <script setup>
+import { WIKI } from '../config.js';
 import { tourState } from '../store/tour.js';
 import { useFocusTrap } from '../composables/useFocusTrap.js';
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
@@ -16,7 +17,6 @@ import profileRulesIcon from '../assets/profile-rules.svg?raw';
 import profileWikiIcon from '../assets/profile-wiki.svg?raw';
 import profileFolderIcon from '../assets/profile-folder.svg?raw';
 import profileLogsIcon from '../assets/profile-logs.svg?raw';
-import profileMapIcon from '../assets/profile-map.svg?raw';
 import elyByFavicon from '../assets/elyby-favicon.ico';
 
 function tintIcon(svg) {
@@ -190,6 +190,7 @@ const items = [
   { id: 'home', label: 'Главная', icon: 'M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z' },
   { id: 'skins', label: 'Скины', icon: 'M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-4Z' },
   { id: 'mods', label: 'Моды', icon: 'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z' },
+  { id: 'map', label: 'Карта', icon: 'M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z' },
   { id: 'settings', label: 'Настройки', icon: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-3.5c0-.6-.05-1.15-.15-1.7l1.85-1.45-1.85-3.2-2.2.9c-.9-.7-1.9-1.25-3-1.6L13.6 2h-3.2l-.45 2.35c-1.1.35-2.1.9-3 1.6l-2.2-.9-1.85 3.2L4.75 10.3c-.1.55-.15 1.1-.15 1.7s.05 1.15.15 1.7L2.9 15.15l1.85 3.2 2.2-.9c.9.7 1.9 1.25 3 1.6L10.4 22h3.2l.45-2.35c1.1-.35 2.1-.9 3-1.6l2.2.9 1.85-3.2-1.85-1.45c.1-.55.15-1.1.15-1.7Z' },
 ];
 
@@ -201,8 +202,7 @@ async function openExternal(target) {
 
 const quickLinks = [
   { id: 'rules', title: 'Правила', icon: profileRulesIcon, action: () => emit('navigate', 'rules') },
-  { id: 'wiki', title: 'Вики', icon: profileWikiIcon, action: () => openExternal('https://wiki.lemicraft.ru') },
-  { id: 'map', title: 'Карта', icon: profileMapIcon, action: () => openExternal('https://map.lemicraft.ru') },
+  { id: 'wiki', title: 'Вики', icon: profileWikiIcon, action: () => openExternal(WIKI) },
   { id: 'folder', title: 'Папка', icon: profileFolderIcon, action: async () => {
     if (!window.__TAURI_INTERNALS__) return;
     const { invoke } = await import('@tauri-apps/api/core');
@@ -468,8 +468,7 @@ const quickLinks = [
   height: var(--h);
   transform: translateY(var(--y));
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
   opacity: 0;
   pointer-events: none;
 }
@@ -507,6 +506,9 @@ const quickLinks = [
 .nav-item.active,
 .nav-item.active:hover {
   background: transparent;
+  color: var(--text);
+}
+.nav-item.active svg {
   color: var(--accent);
 }
 

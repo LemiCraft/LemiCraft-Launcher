@@ -232,3 +232,31 @@ input:focus-visible,
     animation-duration: 2.4s;
   }
 }
+
+/* The cross of every dialog */
+.dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.dialog-close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* The map holds the mouse (see MapView): no cursor anywhere in the window */
+html.pointer-locked,
+html.pointer-locked * {
+  cursor: none !important;
+}

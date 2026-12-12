@@ -7,6 +7,7 @@ mod discord_rpc;
 #[cfg(windows)]
 mod dpapi;
 mod game;
+mod map;
 mod mods;
 mod mrpack;
 mod news;
@@ -159,7 +160,10 @@ pub fn run() {
       let main_config = app.config().app.windows.iter().find(|w| w.label == "main").cloned().ok_or("в tauri.conf.json нет окна main")?;
       let saved = settings::load();
       let translucent = saved.translucent && window_effect::is_supported();
-      let mut builder = WebviewWindowBuilder::from_config(app.handle(), &main_config)?.transparent(window_effect::is_supported());
+      let mut builder = WebviewWindowBuilder::from_config(app.handle(), &main_config)?
+        .transparent(window_effect::is_supported())
+        // the map page of the site is not sandboxed, so the window itself must not be led away from the app
+        .on_navigation(shell::navigation_allowed);
       // words of letters and underscores; anything else is dropped before it reaches the script
       let word = |text: &str| -> String { text.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').collect() };
       let mut script = format!("window.__LC_ACCENT__ = '{}'; window.__LC_GLASS__ = {};", word(&saved.accent), saved.glass.min(100));
@@ -222,6 +226,8 @@ pub fn run() {
       game::get_default_game_dir,
       game::is_game_installed,
       settings::get_total_ram_gb,
+      map::get_my_claims,
+      shell::hold_cursor,
       window_effect::get_translucency_support,
       window_effect::get_window_materials,
       window_effect::apply_window_effect,

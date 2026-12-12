@@ -24,7 +24,7 @@ async function ensureListeners() {
     } finally {
       loggingInProvider.value = null;
     }
-    pushNotification(`Вход выполнен — ${event.payload.username}`);
+    pushNotification(`Вход выполнен: ${event.payload.username}`);
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
     const win = getCurrentWindow();
     await win.unminimize().catch(() => {});

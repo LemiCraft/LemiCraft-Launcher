@@ -154,7 +154,7 @@ async function copyLogs() {
 
     <div class="console-wrap">
       <div class="console" ref="scrollEl" @scroll="onScroll">
-        <p v-if="lines.length === 0" class="empty">Пока пусто — запустите игру, чтобы увидеть лог здесь</p>
+        <p v-if="lines.length === 0" class="empty">Пока пусто. Запустите игру, и лог появится здесь</p>
         <p v-for="(line, i) in lines" :key="i" class="line" :class="line.level">{{ line.text }}</p>
       </div>
       <Transition name="pop">

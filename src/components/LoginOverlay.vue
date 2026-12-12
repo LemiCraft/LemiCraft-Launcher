@@ -6,8 +6,8 @@ const { loggingInProvider, cancelLogin } = useLogin();
 
 const hint = computed(() =>
   loggingInProvider.value === 'elyby'
-    ? 'Ely.by — завершите вход в открывшемся браузере'
-    : 'Microsoft — завершите вход в открывшемся окне',
+    ? 'Ely.by: завершите вход в открывшемся браузере'
+    : 'Microsoft: завершите вход в открывшемся окне',
 );
 
 function onKeydown(event) {
@@ -40,9 +40,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 7, 9, 0.62);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(8, 7, 9, 0.8);
 }
 
 /* Keeps the window draggable by its title bar while the overlay covers it */
@@ -73,7 +71,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
 
 .login-card h2 {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text);
 }
 

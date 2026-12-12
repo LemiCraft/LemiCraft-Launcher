@@ -1,6 +1,6 @@
 export function formatFileSize(bytes) {
   if (!bytes) return 'N/A';
-  const units = ['B', 'KB', 'MB', 'GB'];
+  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
   let len = bytes;
   let order = 0;
   while (len >= 1024 && order < units.length - 1) {
