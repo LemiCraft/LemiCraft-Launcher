@@ -27,7 +27,13 @@ const following = computed(() => !!state.following);
 // the map, and it showed up as soon as the mouse left it, while the camera went on turning
 // and the window keeps the cursor inside itself too, so that it does not wander off while the camera turns
 // held inside the map itself (its place on the screen, in physical pixels), not inside the whole window
-async function holdCursor(hold) {
+// the calls go one after another: a slow "hold" must not land after the "release" that came later
+let cursorQueue = Promise.resolve();
+function holdCursor(hold) {
+  cursorQueue = cursorQueue.then(() => applyCursor(hold)).catch(() => {});
+  return cursorQueue;
+}
+async function applyCursor(hold) {
   if (!window.__TAURI_INTERNALS__) return;
   try {
     const { invoke } = await import('@tauri-apps/api/core');
@@ -44,6 +50,8 @@ async function holdCursor(hold) {
         bottom: Math.round(origin.y + box.bottom * scale),
       };
     }
+    // let go of it meanwhile: nothing is held any more
+    if (hold && !state.locked) return;
     await invoke('hold_cursor', { hold, rect });
   } catch {}
 }
@@ -55,6 +63,7 @@ watch(
   },
 );
 let stopFocusWatch = null;
+let unmounted = false;
 
 let focusAsked = false;
 function onMessage(event) {
@@ -140,12 +149,16 @@ onMounted(async () => {
   // the window losing the focus (alt-tab) lets the cursor go; the map has been told by the browser to release too
   if (window.__TAURI_INTERNALS__) {
     const { getCurrentWindow } = await import('@tauri-apps/api/window');
-    stopFocusWatch = await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
+    const stop = await getCurrentWindow().onFocusChanged(({ payload: focused }) => {
       if (!focused) holdCursor(false);
     });
+    // the page may have been left while this was being set up
+    if (unmounted) stop();
+    else stopFocusWatch = stop;
   }
 });
 onBeforeUnmount(() => {
+  unmounted = true;
   stopFocusWatch?.();
   document.documentElement.classList.remove('pointer-locked');
   holdCursor(false);

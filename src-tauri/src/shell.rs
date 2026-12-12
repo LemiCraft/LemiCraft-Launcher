@@ -78,6 +78,11 @@ pub struct ScreenRect {
 
 /// The map holds the mouse (3D camera): the cursor is hidden and kept inside the map, in its middle to start with, while
 /// the camera is turned by the movement of the mouse itself. Released when the map lets go or the window loses the focus.
+/// The window lost the focus or is closing: the cursor must not stay clipped and hidden, whatever the page did
+pub fn release_cursor(app: &tauri::AppHandle) {
+    hold_cursor(app.clone(), false, None);
+}
+
 #[tauri::command]
 pub fn hold_cursor(app: tauri::AppHandle, hold: bool, rect: Option<ScreenRect>) {
     use tauri::Manager;

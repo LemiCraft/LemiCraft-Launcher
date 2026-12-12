@@ -37,14 +37,14 @@ pub fn analyze(log: &str) -> Option<Diagnosis> {
             None => found("Какие-то моды не подходят друг к другу", "Отключите последние добавленные моды в разделе «Моды»"),
         };
     }
-    if let Some(name) = after(log, "Mixin apply for mod ", &[' ', '\n']) {
-        return found(format!("Мод {name} не смог загрузиться"), "Отключите его в разделе «Моды» или обновите набор");
-    }
     if log.contains("GLFW error") || log.contains("Pixel format not accelerated") || log.contains("Failed to create the GLFW window") {
         return found("Проблема с видеокартой или её драйвером", "Обновите драйвер видеокарты и запустите игру снова");
     }
     if log.contains("A fatal error has been detected by the Java Runtime Environment") || log.contains("EXCEPTION_ACCESS_VIOLATION") {
         return found("Сама Java аварийно завершилась", "Обновите драйвер видеокарты; если повторится, удалите папку jvm в папке игры");
+    }
+    if let Some(name) = after(log, "Mixin apply for mod ", &[' ', '\n']) {
+        return found(format!("Мод {name} не смог загрузиться"), "Отключите его в разделе «Моды» или обновите набор");
     }
     None
 }
@@ -72,6 +72,8 @@ mod tests {
         assert!(d.title.contains("Sodium"), "{}", d.title);
         assert!(title("Mixin apply for mod lithium failed lithium.mixins.json:x").contains("lithium"));
         assert!(title("Mod resolution failed").contains("Какие-то моды"));
+        // a harmless mixin line must not hide a crash of Java itself
+        assert!(title("Mixin apply for mod lithium failed\n# A fatal error has been detected by the Java Runtime Environment").contains("Java"));
     }
 
     #[test]

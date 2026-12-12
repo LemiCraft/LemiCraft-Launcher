@@ -598,6 +598,7 @@ fn spawn_with_log_streaming(
 
     let on_launch = on_launch.to_string();
     let app = app.clone();
+    let started = std::time::SystemTime::now();
     std::thread::spawn(move || loop {
         std::thread::sleep(std::time::Duration::from_millis(500));
         let mut guard = match process.lock() {
@@ -613,7 +614,7 @@ fn spawn_with_log_streaming(
                     let _ = app.emit("game-stopped", ());
                     crate::discord_rpc::set_idle(&app);
                     if !status.success() {
-                        let diagnosis = diagnose_crash(&app);
+                        let diagnosis = diagnose_crash(&app, started);
                         if let Some(d) = &diagnosis {
                             push_log(&app, &format!("[Лаунчер] Возможная причина: {}. {}", d.title, d.hint));
                         }
@@ -640,7 +641,7 @@ fn spawn_with_log_streaming(
 }
 
 /// What the game printed last (the live buffer and the end of latest.log), read for the cause of the crash
-fn diagnose_crash(app: &AppHandle) -> Option<crate::crash_analysis::Diagnosis> {
+fn diagnose_crash(app: &AppHandle, started: std::time::SystemTime) -> Option<crate::crash_analysis::Diagnosis> {
     const FILE_TAIL_BYTES: usize = 200_000;
     let mut text = String::new();
     if let Ok(buffer) = app.state::<GameLogBuffer>().0.lock() {
@@ -649,10 +650,14 @@ fn diagnose_crash(app: &AppHandle) -> Option<crate::crash_analysis::Diagnosis> {
             text.push('\n');
         }
     }
-    if let Ok(file) = std::fs::read_to_string(current_log_path()) {
-        let start = file.len().saturating_sub(FILE_TAIL_BYTES);
-        let start = (start..file.len()).find(|i| file.is_char_boundary(*i)).unwrap_or(file.len());
-        text.push_str(&file[start..]);
+    // the file of an earlier run stays when the JVM dies before the game writes a new one: it says nothing about this crash
+    let path = current_log_path();
+    let fresh = std::fs::metadata(&path).and_then(|meta| meta.modified()).map(|time| time >= started).unwrap_or(false);
+    if fresh {
+        if let Ok(bytes) = std::fs::read(&path) {
+            let tail = &bytes[bytes.len().saturating_sub(FILE_TAIL_BYTES)..];
+            text.push_str(&String::from_utf8_lossy(tail));
+        }
     }
     crate::crash_analysis::analyze(&text)
 }

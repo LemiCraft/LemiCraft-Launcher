@@ -122,6 +122,11 @@ pub fn run() {
       );
       builder.build()
     })
+    .on_window_event(|window, event| {
+      if matches!(event, tauri::WindowEvent::Focused(false) | tauri::WindowEvent::CloseRequested { .. }) && window.label() == "main" {
+        shell::release_cursor(window.app_handle());
+      }
+    })
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
